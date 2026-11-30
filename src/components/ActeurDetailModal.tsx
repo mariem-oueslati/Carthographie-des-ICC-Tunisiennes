@@ -1,0 +1,673 @@
+import React, { useState } from "react";
+import { useApp } from "../context/AppContext";
+import type { icc } from "../models/types";
+
+import {
+  X,
+  MapPin,
+  Mail,
+  Phone,
+  Edit,
+  Trash2,
+  Save,
+  AlertTriangle,
+  ExternalLink,
+} from "lucide-react";
+
+interface ActeurDetailModalProps {
+  acteur: icc;
+  onClose: () => void;
+}
+
+type EditableField =
+  | "nom_officiel"
+  | "accronyme"
+  | "type_acteur"
+  | "nature_juridique"
+  | "date_creation"
+  | "taille"
+  | "secteur_icc"
+  | "modele_eco"
+  | "cible"
+  | "perimetre_marche"
+  | "produit_service"
+  | "email"
+  | "num"
+  | "adresse"
+  | "sources"
+  | "latitude"
+  | "longitude"
+  | "geo_precision";
+
+interface FieldProps {
+  label: string;
+  value: unknown;
+}
+
+interface InputFieldProps {
+  label: string;
+  field: EditableField;
+  value: string | number | null | undefined;
+  type?: string;
+  onChange: (field: EditableField, value: string | number | null) => void;
+}
+
+const formatValue = (value: unknown): string => {
+  if (value === null || value === undefined || value === "") {
+    return "Non renseigné";
+  }
+
+  return String(value);
+};
+
+const Field: React.FC<FieldProps> = ({ label, value }) => (
+  <div className="space-y-1 min-w-0">
+    <span className="block text-xs text-slate-400">{label}</span>
+    <span className="block text-sm text-slate-200 wrap-break-words">
+      {formatValue(value)}
+    </span>
+  </div>
+);
+
+const InputField: React.FC<InputFieldProps> = ({
+  label,
+  field,
+  value,
+  type = "text",
+  onChange,
+}) => (
+  <label className="block space-y-2">
+    <span className="block text-sm font-medium text-slate-300">{label}</span>
+
+    <input
+      type={type}
+      step={type === "number" ? "any" : undefined}
+      value={value ?? ""}
+      onChange={(event) => {
+        const rawValue = event.target.value;
+
+        onChange(
+          field,
+          type === "number"
+            ? rawValue === ""
+              ? null
+              : Number(rawValue)
+            : rawValue,
+        );
+      }}
+      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-blue-500"
+    />
+  </label>
+);
+
+export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
+  acteur,
+  onClose,
+}) => {
+  const { updateActeur, deleteActeur } = useApp();
+
+  const [editForm, setEditForm] = useState<icc>({ ...acteur });
+  const [isEditing, setIsEditing] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const updateField = <K extends keyof icc>(field: K, value: icc[K]) => {
+    setEditForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const handleFieldChange = (
+    field: EditableField,
+    value: string | number | null,
+  ) => {
+    setEditForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }));
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editForm.nom_officiel?.trim()) {
+      setErrorMessage("Le nom officiel est obligatoire.");
+      return;
+    }
+
+    const latitude = editForm.latitude;
+    const longitude = editForm.longitude;
+    if (
+      (latitude != null && longitude == null) ||
+      (latitude == null && longitude != null) ||
+      (latitude != null &&
+        (!Number.isFinite(latitude) || latitude < -90 || latitude > 90)) ||
+      (longitude != null &&
+        (!Number.isFinite(longitude) || longitude < -180 || longitude > 180))
+    ) {
+      setErrorMessage(
+        "Saisissez une latitude et une longitude valides, ou laissez les deux champs vides.",
+      );
+      return;
+    }
+
+    setSaving(true);
+    setErrorMessage("");
+
+    try {
+      await updateActeur(
+        acteur.id,
+        {
+          nom_officiel: editForm.nom_officiel.trim(),
+          accronyme: editForm.accronyme,
+          type_acteur: editForm.type_acteur,
+          nature_juridique: editForm.nature_juridique,
+          date_creation: editForm.date_creation,
+          produit_service: editForm.produit_service,
+          taille: editForm.taille,
+          secteur_icc: editForm.secteur_icc,
+          modele_eco: editForm.modele_eco,
+          cible: editForm.cible,
+          perimetre_marche: editForm.perimetre_marche,
+          email: editForm.email,
+          num: editForm.num,
+          adresse: editForm.adresse,
+          sources: editForm.sources,
+          latitude,
+          longitude,
+          geo_precision: editForm.geo_precision,
+        },
+        "Administrateur",
+        "Mise à jour des informations de l'acteur",
+      );
+
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Erreur lors de la mise à jour :", error);
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Impossible d'enregistrer les modifications.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setSaving(true);
+    setErrorMessage("");
+
+    try {
+      await deleteActeur(acteur.id);
+      onClose();
+    } catch (error) {
+      console.error("Erreur de suppression :", error);
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Impossible de supprimer cet acteur.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const hasCoordinates =
+    typeof acteur.latitude === "number" &&
+    Number.isFinite(acteur.latitude) &&
+    acteur.latitude >= -90 &&
+    acteur.latitude <= 90 &&
+    typeof acteur.longitude === "number" &&
+    Number.isFinite(acteur.longitude) &&
+    acteur.longitude >= -180 &&
+    acteur.longitude <= 180;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        {/* Header */}
+        <div className="p-5 border-b border-slate-800 bg-slate-950/60 flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary border border-primary/30">
+                {formatValue(acteur.secteur_icc)}
+              </span>
+
+              {acteur.geo_precision && (
+                <span className="rounded-full border border-secondary/30 bg-secondary/10 px-2.5 py-1 text-xs font-semibold text-secondary">
+                  {acteur.geo_precision}
+                </span>
+              )}
+
+              <span className="text-[11px] text-slate-500 font-mono">
+                ID : {acteur.id}
+              </span>
+            </div>
+
+            <h2 className="text-xl sm:text-2xl font-bold text-white">
+              {acteur.nom_officiel}
+            </h2>
+
+            {acteur.accronyme && (
+              <p className="text-sm text-slate-400">
+                Acronyme : {acteur.accronyme}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Actions */}
+        <div className="p-3 border-b border-slate-800 flex flex-wrap items-center gap-2">
+          <div className="flex-1" />
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => {
+              if (isEditing) {
+                setEditForm({ ...acteur });
+              }
+
+              setIsEditing(!isEditing);
+              setErrorMessage("");
+            }}
+            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Edit className="w-3.5 h-3.5" />
+            {isEditing ? "Annuler" : "Modifier"}
+          </button>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setShowDeleteConfirm(true)}
+            className="px-3 py-1.5 text-rose-400 hover:bg-rose-950/40 rounded-lg text-xs flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            Supprimer
+          </button>
+        </div>
+
+        {/* Delete confirmation */}
+        {showDeleteConfirm && (
+          <div className="p-4 bg-rose-950/40 border-b border-rose-500/30 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-rose-200">
+              <AlertTriangle className="w-4 h-4 text-rose-400" />
+              Confirmer la suppression définitive de cet acteur ?
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleDelete()}
+                className="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs disabled:opacity-50"
+              >
+                {saving ? "Suppression..." : "Confirmer"}
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => setShowDeleteConfirm(false)}
+                className="px-3 py-1.5 bg-slate-800 text-slate-300 rounded-lg text-xs"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Error message */}
+        {errorMessage && (
+          <div
+            role="alert"
+            className="mx-5 mt-4 p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-200 text-xs"
+          >
+            {errorMessage}
+          </div>
+        )}
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+          {isEditing ? (
+            <>
+              <h3 className="text-sm font-bold text-white">
+                Modifier la fiche acteur
+              </h3>
+
+              {/* General information */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InputField
+                  label="Nom officiel *"
+                  field="nom_officiel"
+                  value={editForm.nom_officiel}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Acronyme"
+                  field="accronyme"
+                  value={editForm.accronyme}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Type d'acteur"
+                  field="type_acteur"
+                  value={editForm.type_acteur}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Nature juridique"
+                  field="nature_juridique"
+                  value={editForm.nature_juridique}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Date de création"
+                  field="date_creation"
+                  value={editForm.date_creation}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Taille de l'organisation"
+                  field="taille"
+                  value={editForm.taille}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Secteur ICC"
+                  field="secteur_icc"
+                  value={editForm.secteur_icc}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Modèle économique"
+                  field="modele_eco"
+                  value={editForm.modele_eco}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Public cible"
+                  field="cible"
+                  value={editForm.cible}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Périmètre du marché"
+                  field="perimetre_marche"
+                  value={editForm.perimetre_marche}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Email"
+                  field="email"
+                  value={editForm.email}
+                  onChange={handleFieldChange}
+                />
+
+                <InputField
+                  label="Téléphone"
+                  field="num"
+                  value={editForm.num}
+                  onChange={handleFieldChange}
+                />
+              </div>
+
+              {/* Products and services */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Produits et services
+                </label>
+
+                <textarea
+                  rows={3}
+                  value={editForm.produit_service ?? ""}
+                  onChange={(event) =>
+                    updateField("produit_service", event.target.value)
+                  }
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* Address */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Adresse
+                </label>
+
+                <textarea
+                  rows={2}
+                  value={editForm.adresse ?? ""}
+                  onChange={(event) =>
+                    updateField("adresse", event.target.value)
+                  }
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* Sources */}
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold text-slate-300">
+                  Sources
+                </label>
+
+                <textarea
+                  rows={3}
+                  value={editForm.sources ?? ""}
+                  onChange={(event) =>
+                    updateField("sources", event.target.value)
+                  }
+                  className="w-full bg-slate-950 border border-slate-700 rounded-lg p-3 text-xs text-white focus:outline-none focus:border-primary"
+                />
+              </div>
+
+              {/* Geolocation */}
+              <div className="border-t border-slate-800 pt-4 space-y-3">
+                <h4 className="text-xs font-bold text-slate-300">
+                  Géolocalisation
+                </h4>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <InputField
+                    label="Latitude"
+                    field="latitude"
+                    type="number"
+                    value={editForm.latitude}
+                    onChange={handleFieldChange}
+                  />
+
+                  <InputField
+                    label="Longitude"
+                    field="longitude"
+                    type="number"
+                    value={editForm.longitude}
+                    onChange={handleFieldChange}
+                  />
+
+                  <label className="block space-y-1">
+                    <span className="text-xs font-semibold text-slate-300">
+                      Précision géographique
+                    </span>
+
+                    <select
+                      value={editForm.geo_precision ?? "unknown"}
+                      onChange={(event) =>
+                        updateField("geo_precision", event.target.value)
+                      }
+                      className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs text-white"
+                    >
+                      <option value="unknown">Inconnue</option>
+                      <option value="exact_address">Adresse exacte</option>
+                      <option value="approximate_locality">
+                        Localité approximative
+                      </option>
+                      <option value="not_found">Adresse non trouvée</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+
+              {/* Save actions */}
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setEditForm({ ...acteur });
+                    setIsEditing(false);
+                    setErrorMessage("");
+                  }}
+                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-xs disabled:opacity-50"
+                >
+                  Annuler
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleSaveEdit()}
+                  disabled={saving}
+                  className="px-5 py-2 bg-primary text-white rounded-lg text-xs font-bold flex items-center gap-2 disabled:opacity-50"
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? "Enregistrement..." : "Enregistrer"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* General information */}
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Informations générales
+                </h3>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-800/40 p-4 rounded-xl border border-slate-700/60">
+                  <Field label="Nom officiel" value={acteur.nom_officiel} />
+                  <Field label="Acronyme" value={acteur.accronyme} />
+                  <Field label="Type d'acteur" value={acteur.type_acteur} />
+                  <Field
+                    label="Nature juridique"
+                    value={acteur.nature_juridique}
+                  />
+                  <Field
+                    label="Date de création"
+                    value={acteur.date_creation}
+                  />
+                  <Field label="Taille" value={acteur.taille} />
+                  <Field label="Modèle économique" value={acteur.modele_eco} />
+                  <Field label="Public cible" value={acteur.cible} />
+                  <Field
+                    label="Périmètre du marché"
+                    value={acteur.perimetre_marche}
+                  />
+                </div>
+              </section>
+
+              {/* Sector and activities */}
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Secteur et activités
+                </h3>
+
+                <div className="bg-slate-800/40 p-4 rounded-xl border border-slate-700/60 space-y-3">
+                  <Field label="Secteur ICC" value={acteur.secteur_icc} />
+                  <Field
+                    label="Produits et services"
+                    value={acteur.produit_service}
+                  />
+                </div>
+              </section>
+
+              {/* Contact information */}
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Coordonnées publiques
+                </h3>
+
+                <div className="bg-slate-800/40 p-4 rounded-xl border border-slate-700/60 space-y-3 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-primary" />
+
+                    {acteur.email ? (
+                      <a
+                        href={`mailto:${acteur.email}`}
+                        className="text-slate-200 hover:text-primary"
+                      >
+                        {acteur.email}
+                      </a>
+                    ) : (
+                      <span className="text-slate-500">
+                        Email non renseigné
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-primary" />
+                    <span className="text-slate-200">
+                      {formatValue(acteur.num)}
+                    </span>
+                  </div>
+
+                  <div className="flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-primary mt-0.5" />
+                    <span className="text-slate-200">
+                      {formatValue(acteur.adresse)}
+                    </span>
+                  </div>
+                </div>
+              </section>
+
+              {/* Sources */}
+              <section className="space-y-3">
+                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                  Sources et traçabilité
+                </h3>
+
+                <div className="bg-slate-800/40 p-4 rounded-xl border border-slate-700/60">
+                  <Field label="Sources" value={acteur.sources} />
+                </div>
+              </section>
+            </>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="p-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 text-xs text-slate-400">
+          <span>
+            WAO — Observatoire des Industries Culturelles et Créatives
+          </span>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg"
+          >
+            Fermer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

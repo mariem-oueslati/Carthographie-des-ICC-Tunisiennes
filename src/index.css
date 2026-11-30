@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme static {
+  --color-background: #ffffff;
+  --color-primary: #910033;
+  --color-secondary: #5539b2;
+  --color-accent: #4db27b;
+  --color-accent2: #916800;
+  --color-accent3: #3c1422;
+
+  /* couleur par secteur */
+  --icc-architecture: #b65a45;
+  --icc-artisanat: #b88728;
+  --icc-arts-numerique: #7658d6;
+  --icc-arts-spectacle: #c04478;
+  --icc-beauxarts: #3e9b88;
+  --icc-cinema: #910033;
+  --icc-communication: #327f8b;
+  --icc-danse: #554aa5;
+  --icc-evenementiel: #d97735;
+  --icc-jeux: #d46b45;
+  --icc-edition: #3976a8;
+  --icc-medias: #526b91;
+  --icc-mode: #a43c69;
+  --icc-musique: #5539b2;
+  --icc-organisations: #64748b;
+  --icc-patrimoine: #916800;
+  --icc-photographie: #477c9b;
+  --icc-publicite: #3c9b65;
+  --icc-theatre: #3c1422;
+  --icc-autre: #64748b;
+  --font-title:
+    "Helvetica Now Display Bold", "Helvetica Now Display", "Helvetica Neue",
+    Helvetica, Arial, sans-serif;
+  --font-paragraph:
+    "Helvetica Now Display Thin", "Helvetica Now Display", "Helvetica Neue",
+    Helvetica, Arial, sans-serif;
+  --font-sans: var(--font-paragraph);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    width: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: #1f2937;
+    font-family: var(--font-paragraph);
+    font-weight: 100;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-paragraph);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-title);
+    font-weight: 700;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  strong,
+  b,
+  .font-bold,
+  .font-extrabold {
+    font-family: var(--font-title);
+  }
+}
+
+.bg-slate-950,
+.bg-slate-900,
+[class*="bg-slate-950/"],
+[class*="bg-slate-900/"] {
+  background-color: #ffffff !important;
+}
+
+.bg-slate-800,
+.bg-slate-700,
+[class*="bg-slate-800/"],
+[class*="bg-slate-700/"] {
+  background-color: #f5f3f6 !important;
+}
+
+.text-slate-50,
+.text-slate-100,
+.text-slate-200,
+.text-slate-300 {
+  color: #24212a !important;
+}
+
+.text-slate-400,
+.text-slate-500 {
+  color: #655d69 !important;
+}
+
+:is(
+    .bg-slate-950,
+    .bg-slate-900,
+    .bg-slate-800,
+    .bg-slate-700,
+    [class*="bg-slate-950/"],
+    [class*="bg-slate-900/"],
+    [class*="bg-slate-800/"],
+    [class*="bg-slate-700/"]
+  )
+  .text-white:not(button),
+:is(
+    .bg-slate-950,
+    .bg-slate-900,
+    .bg-slate-800,
+    .bg-slate-700,
+    [class*="bg-slate-950/"],
+    [class*="bg-slate-900/"],
+    [class*="bg-slate-800/"],
+    [class*="bg-slate-700/"]
+  ).text-white:not(button) {
+  color: #24212a !important;
+}
+
+.border-slate-800 {
+  border-color: #e7e3e9 !important;
+}
+
+.border-slate-700 {
+  border-color: #d7d1da !important;
+}
+
+/* Leaflet map fix and custom styling */
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-paragraph);
+  z-index: 10;
+  background-color: #f5f3f6;
+}
+
+.leaflet-popup-content-wrapper {
+  background-color: #ffffff !important;
+  color: #24212a !important;
+  border-radius: 12px !important;
+  border: 1px solid #e7e3e9 !important;
+  box-shadow:
+    0 20px 25px -5px rgba(25, 16, 29, 0.15),
+    0 8px 10px -6px rgba(25, 16, 29, 0.12) !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.leaflet-popup-content {
+  margin: 0 !important;
+  line-height: 1.5;
+}
+
+.leaflet-popup-tip {
+  background-color: #ffffff !important;
+  border: 1px solid #e7e3e9 !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: #6b6470 !important;
+  padding: 8px !important;
+  font-size: 18px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: #910033 !important;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #ffffff;
+}
+::-webkit-scrollbar-thumb {
+  background: #d7d1da;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b7aeba;
+}
