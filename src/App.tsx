@@ -10,7 +10,6 @@ import { ActeursPage } from "./pages/ActeursPage";
 // import { ReportsPage } from "./pages/ReportsPage";
 // import { NewsPage } from "./pages/NewsPage";
 // import { AiAssistantPage } from "./pages/AiAssistantPage";
-// import { AdminPage } from "./pages/AdminPage";
 import { ActeurDetailModal } from "./components/ActeurDetailModal";
 import { Loader2 } from "lucide-react";
 
@@ -28,14 +27,18 @@ const AppContent: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-300 p-6 space-y-4">
-        <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center border border-primary/30 animate-pulse"></div>
+        <img
+          src="/logowao.png"
+          className="h-10 w-auto object-contain"
+          alt="WAO logo"
+        />
         <div className="text-center space-y-1">
           <div className="text-sm font-bold text-white tracking-wider uppercase">
             WAO - Wide Angle Observatory
           </div>
           <div className="text-xs text-slate-500 flex items-center justify-center gap-2">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
-            Chargement des acteurs hébergés dans Supabase...
+            Loading ...
           </div>
         </div>
       </div>
@@ -81,7 +84,7 @@ const AppContent: React.FC = () => {
         {activeTab === "reports" && <ReportsPage />}
         {activeTab === "news" && <NewsPage />}
         {activeTab === "ai-assistant" && <AiAssistantPage />}
-        {activeTab === "admin" && <AdminPage />} */}
+        */}
       </main>
 
       {/*Modal Profile / Editor */}

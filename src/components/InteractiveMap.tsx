@@ -5,38 +5,50 @@ import React, {
   useRef,
   useState,
 } from "react";
-import L from "leaflet";
-import { AlertTriangle, RefreshCw, Search } from "lucide-react";
-import { iccService, type HostedIccActeur } from "../services/iccService";
-import { useApp } from "../context/AppContext";
 import {
-  geocodeAddress,
-  NominatimRateLimitError,
-  type NominatimLocation,
-} from "../services/nominatimService";
-import {
+  getSecteurCouleur,
+  getTypeActeurCouleur,
   getCanonicalIccValues,
   ICC_COLUMN_OPTIONS,
 } from "../models/iccColumnOptions";
+import {
+  LngLatBounds,
+  Map as MapLibreMap,
+  Marker,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+  type LngLatBoundsLike,
+} from "maplibre-gl";
+import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  Search,
+  X,
+} from "lucide-react";
+import type { HostedIccActeur } from "../services/iccService";
+import { useApp } from "../context/AppContext";
+import { parsePostgisPoint } from "../services/postgisLocation";
+
+setWorkerUrl(mapLibreWorkerUrl);
 
 interface InteractiveMapProps {
   acteurs: HostedIccActeur[];
   onSelectActeur: (acteur: HostedIccActeur) => void;
 }
 
-const sectorColors = ["#910033", "#5539B2", "#4DB27B", "#916800", "#3C1422"];
+const TUNISIA_BOUNDS: LngLatBoundsLike = [
+  [7.0, 30.0],
+  [12.0, 37.6],
+];
 
-const splitActeurValues = (value: string | null | undefined) =>
-  value
-    ? [
-        ...new Set(
-          value
-            .split(/[,;|\n]+/)
-            .map((item) => item.trim())
-            .filter(Boolean),
-        ),
-      ]
-    : [];
+const MAP_MAX_BOUNDS: LngLatBoundsLike = [
+  [3.0, 26.0],
+  [16.0, 42.0],
+];
 
 const normalize = (value: string | null | undefined) =>
   (value ?? "")
@@ -45,51 +57,63 @@ const normalize = (value: string | null | undefined) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-const hasValidCoordinates = (acteur: HostedIccActeur) =>
-  typeof acteur.latitude === "number" &&
-  Number.isFinite(acteur.latitude) &&
-  acteur.latitude >= -90 &&
-  acteur.latitude <= 90 &&
-  typeof acteur.longitude === "number" &&
-  Number.isFinite(acteur.longitude) &&
-  acteur.longitude >= -180 &&
-  acteur.longitude <= 180;
+const getActeurCoordinates = (acteur: HostedIccActeur) => {
+  const postgisPoint = parsePostgisPoint(acteur.location);
+
+  if (postgisPoint) {
+    return postgisPoint;
+  }
+
+  const latitude = Number(acteur.latitude);
+  const longitude = Number(acteur.longitude);
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180 ||
+    (latitude === 0 && longitude === 0)
+  ) {
+    return null;
+  }
+
+  return { latitude, longitude };
+};
+
+const hasLocation = (acteur: HostedIccActeur) =>
+  getActeurCoordinates(acteur) !== null;
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   acteurs,
   onSelectActeur,
 }) => {
-  const { refreshData, loading } = useApp();
+  const { isMenuOpen } = useApp();
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.LayerGroup | null>(null);
-  const geocodingStartedRef = useRef(false);
-  const geocodingStoppedRef = useRef(false);
-  const attemptedGeocodingIdsRef = useRef(new Set<string>());
+  const mapInstanceRef = useRef<MapLibreMap | null>(null);
+  const markersRef = useRef<Marker[]>([]);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSector, setSelectedSector] = useState("all");
   const [selectedActeurType, setSelectedActeurType] = useState("all");
   const [showMissingCoordsList, setShowMissingCoordsList] = useState(false);
-  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [legendOpen, setLegendOpen] = useState(true);
 
   const secteurs: readonly string[] = ICC_COLUMN_OPTIONS.secteur_icc;
   const typesActeur: readonly string[] = ICC_COLUMN_OPTIONS.type_acteur;
 
+  const hasActiveFilters =
+    Boolean(searchQuery) ||
+    selectedSector !== "all" ||
+    selectedActeurType !== "all";
+
   const acteursAvecCoordonnees = useMemo(
-    () => acteurs.filter(hasValidCoordinates),
+    () => acteurs.filter(hasLocation),
     [acteurs],
   );
   const acteursSansCoordonnees = useMemo(
-    () => acteurs.filter((acteur) => !hasValidCoordinates(acteur)),
-    [acteurs],
-  );
-  const acteursAGeocoder = useMemo(
-    () =>
-      acteurs.filter(
-        (acteur) =>
-          !hasValidCoordinates(acteur) && Boolean(acteur.adresse?.trim()),
-      ),
+    () => acteurs.filter((acteur) => !hasLocation(acteur)),
     [acteurs],
   );
 
@@ -133,152 +157,110 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     [acteursSansCoordonnees, matchesFilters],
   );
 
-  useEffect(() => {
-    if (loading || geocodingStartedRef.current || geocodingStoppedRef.current) {
-      return;
-    }
-
-    const pendingActeurs = acteursAGeocoder.filter(
-      (acteur) => !attemptedGeocodingIdsRef.current.has(String(acteur.id)),
-    );
-    if (pendingActeurs.length === 0) return;
-
-    geocodingStartedRef.current = true;
-    setIsGeocoding(true);
-
-    const geocodeInBackground = async () => {
-      let updatedCount = 0;
-
-      try {
-        for (const acteur of pendingActeurs) {
-          attemptedGeocodingIdsRef.current.add(String(acteur.id));
-          const actorName =
-            acteur.nom_officiel || acteur.accronyme || String(acteur.id);
-          let location: NominatimLocation | null;
-
-          try {
-            location = await geocodeAddress(acteur.adresse ?? "");
-          } catch (error) {
-            console.error(
-              `Nominatim geocoding failed for ICC actor ${actorName}:`,
-              error,
-            );
-            if (error instanceof NominatimRateLimitError) {
-              geocodingStoppedRef.current = true;
-              break;
-            }
-            continue;
-          }
-
-          try {
-            if (!location) {
-              await iccService.updateGeolocation(acteur.id, {
-                latitude: null,
-                longitude: null,
-                geo_precision: "not_found",
-              });
-            } else {
-              const hasStreetAddress = Boolean(
-                location.address.house_number &&
-                (location.address.road ||
-                  location.address.pedestrian ||
-                  location.address.residential),
-              );
-              await iccService.updateGeolocation(acteur.id, {
-                latitude: location.latitude,
-                longitude: location.longitude,
-                geo_precision: hasStreetAddress
-                  ? "exact_address"
-                  : "approximate_locality",
-              });
-            }
-            updatedCount += 1;
-          } catch (error) {
-            console.error(
-              `Supabase geolocation update failed for ICC actor ${actorName}:`,
-              error,
-            );
-            geocodingStoppedRef.current = true;
-            break;
-          }
-
-        }
-      } finally {
-        try {
-          if (updatedCount > 0) await refreshData({ silent: true });
-        } finally {
-          geocodingStartedRef.current = false;
-          setIsGeocoding(false);
-        }
-      }
-    };
-
-    void geocodeInBackground();
-  }, [acteursAGeocoder, loading, refreshData]);
-
-  // Initialize the map using OpenStreetMap tiles.
+  // Initialize the map using OpenFreeMap vector tiles.
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
 
-    const map = L.map(mapContainerRef.current, {
-      center: [34.5, 9.8],
+    const map = new MapLibreMap({
+      container: mapContainerRef.current,
+      style:
+        import.meta.env.VITE_OPENFREEMAP_STYLE_URL?.trim() ||
+        "https://tiles.openfreemap.org/styles/liberty",
+      center: [9.5, 34.0],
       zoom: 7,
-      minZoom: 6,
+      minZoom: 4,
       maxZoom: 18,
+      maxBounds: MAP_MAX_BOUNDS,
+      attributionControl: {
+        compact: true,
+        customAttribution:
+          'Géocodage par <a href="https://nominatim.openstreetmap.org/">Nominatim</a>',
+      },
     });
-    const tileUrl =
-      import.meta.env.VITE_OSM_TILE_URL?.trim() ||
-      "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
-    L.tileLayer(tileUrl, {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Géocodage par <a href="https://nominatim.openstreetmap.org/">Nominatim</a>',
-      maxZoom: 19,
-    }).addTo(map);
-
-    markersLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
+    map.addControl(new NavigationControl(), "top-left");
 
-    const resizeTimer = window.setTimeout(() => map.invalidateSize(), 200);
+    map.once("load", () => {
+      map.resize();
+      map.fitBounds(TUNISIA_BOUNDS, { padding: 32, maxZoom: 7 });
+    });
+
     return () => {
-      window.clearTimeout(resizeTimer);
+      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current = [];
       map.remove();
-      markersLayerRef.current = null;
       mapInstanceRef.current = null;
     };
   }, []);
 
+  // Resize the map whenever its container changes size.
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container) return;
+    const observer = new ResizeObserver(() => mapInstanceRef.current?.resize());
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
+  // Resize again after the hamburger menu animation.
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => mapInstanceRef.current?.resize(),
+      350,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isMenuOpen]);
+
   // Markers use only coordinates stored with the Supabase actor rows.
   useEffect(() => {
     const map = mapInstanceRef.current;
-    const layer = markersLayerRef.current;
-    if (!map || !layer) return;
+    if (!map) return;
 
-    layer.clearLayers();
-    const bounds = L.latLngBounds([]);
+    markersRef.current.forEach((marker) => marker.remove());
+    markersRef.current = [];
+
+    const bounds = new LngLatBounds();
 
     acteursVisibles.forEach((acteur) => {
-      const latitude = acteur.latitude;
-      const longitude = acteur.longitude;
-      if (latitude == null || longitude == null) return;
-      bounds.extend([latitude, longitude]);
+      const location = getActeurCoordinates(acteur);
+      if (!location) return;
+      const { latitude, longitude } = location;
 
-      const secteursActeur = splitActeurValues(acteur.secteur_icc);
-      const secteurIndex = secteurs.indexOf(secteursActeur[0] ?? "");
-      const color =
-        sectorColors[
-          (secteurIndex < 0 ? 0 : secteurIndex) % sectorColors.length
-        ];
-      const marker = L.circleMarker([latitude, longitude], {
-        radius: 9,
-        color,
-        fillColor: color,
-        fillOpacity: 0.8,
-        weight: 2,
-      });
+      const secteurActeur = getCanonicalIccValues(
+        acteur.secteur_icc,
+        ICC_COLUMN_OPTIONS.secteur_icc,
+        true,
+      )[0];
+
+      const typeActeur = getCanonicalIccValues(
+        acteur.type_acteur,
+        ICC_COLUMN_OPTIONS.type_acteur,
+      )[0];
+
+      const sectorColor = secteurActeur
+        ? getSecteurCouleur(secteurActeur)
+        : "#64748b";
+      const typeColor = typeActeur
+        ? getTypeActeurCouleur(typeActeur)
+        : "#64748b";
+
+      // Fill = ICC sector, border = actor type
+      const markerElement = document.createElement("div");
+      markerElement.className = "wao-map-marker";
+      markerElement.setAttribute(
+        "aria-label",
+        acteur.nom_officiel || acteur.accronyme || "Acteur ICC",
+      );
+      markerElement.title =
+        acteur.nom_officiel || acteur.accronyme || "Acteur ICC";
+      markerElement.style.backgroundColor = sectorColor;
+      markerElement.style.borderColor = typeColor;
 
       const popup = document.createElement("div");
+      popup.className = "wao-map-popup";
       const title = document.createElement("strong");
+      title.className = "wao-map-popup-title";
       title.textContent =
         acteur.nom_officiel || acteur.accronyme || "Acteur ICC";
       popup.append(title);
@@ -301,31 +283,42 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       const button = document.createElement("button");
       button.type = "button";
-      button.className =
-        "mt-2 rounded bg-primary px-3 py-1 text-xs font-semibold text-white";
+      button.className = "wao-map-popup-button";
       button.textContent = "Consulter la fiche";
       button.addEventListener("click", () => onSelectActeur(acteur));
       popup.append(button);
 
-      marker.bindPopup(popup);
-      marker.addTo(layer);
+      const marker = new Marker({
+        element: markerElement,
+        anchor: "center",
+      })
+        .setLngLat([longitude, latitude])
+        .setPopup(new Popup({ offset: 14 }).setDOMContent(popup))
+        .addTo(map);
+
+      markersRef.current.push(marker);
+      bounds.extend([longitude, latitude]);
     });
 
-    if (acteursVisibles.length > 0 && bounds.isValid()) {
-      map.fitBounds(bounds, { maxZoom: 12, padding: [32, 32] });
+    if (hasActiveFilters && !bounds.isEmpty()) {
+      map.fitBounds(bounds, { padding: 80, maxZoom: 12, duration: 600 });
     }
-  }, [acteursVisibles, secteurs, onSelectActeur]);
+  }, [acteursVisibles, onSelectActeur, hasActiveFilters]);
 
   const resetFilters = () => {
     setSearchQuery("");
     setSelectedSector("all");
     setSelectedActeurType("all");
     setShowMissingCoordsList(false);
-    mapInstanceRef.current?.flyTo([34.5, 9.8], 7);
+    mapInstanceRef.current?.fitBounds(TUNISIA_BOUNDS, {
+      padding: 32,
+      maxZoom: 7,
+    });
   };
 
   return (
     <div className="flex h-[calc(100vh-4rem)] min-h-120 flex-col overflow-hidden bg-slate-900">
+      {/* Filter bar */}
       <div className="z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-700/80 bg-slate-800/90 px-4 py-3">
         <div className="relative min-w-48 flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
@@ -374,16 +367,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           <span>sur la carte</span>
         </div>
 
-        <button
-          type="button"
-          disabled={loading || isGeocoding}
-          onClick={() => void refreshData()}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-300 hover:border-slate-500 disabled:cursor-wait disabled:opacity-50"
-        >
-          <RefreshCw className="h-3.5 w-3.5" />
-          Actualiser
-        </button>
-
         {acteursManquantsVisibles.length > 0 && (
           <button
             type="button"
@@ -395,9 +378,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </button>
         )}
 
-        {(searchQuery ||
-          selectedSector !== "all" ||
-          selectedActeurType !== "all") && (
+        {hasActiveFilters && (
           <button
             type="button"
             onClick={resetFilters}
@@ -412,28 +393,106 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       <div className="relative min-h-0 flex-1">
         <div ref={mapContainerRef} className="h-full w-full" />
 
-        {showMissingCoordsList && acteursManquantsVisibles.length > 0 && (
-          <div className="absolute bottom-4 right-4 z-500 max-h-72 w-80 max-w-[calc(100%-2rem)] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900/95 p-4 text-xs shadow-xl">
-            <h2 className="mb-3 font-bold text-white">
-              Acteurs sans coordonnées
-            </h2>
-            <ul className="space-y-2">
-              {acteursManquantsVisibles.map((acteur) => (
-                <li
-                  key={String(acteur.id)}
-                  className="border-b border-slate-700 pb-2"
-                >
-                  <p className="font-semibold text-slate-200">
-                    {acteur.nom_officiel || acteur.accronyme || "Acteur ICC"}
-                  </p>
-                  <p className="mt-0.5 text-slate-400">
-                    {acteur.adresse || "Adresse Introuvable"}
-                  </p>
-                </li>
-              ))}
-            </ul>
+        {/* Single compact, collapsible legend (bottom-left) */}
+        {!isMenuOpen && (
+          <div className="absolute bottom-6 left-3 z-10 w-64 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border border-slate-600/80 bg-slate-950/90 shadow-xl backdrop-blur-sm sm:w-72">
+            <button
+              type="button"
+              onClick={() => setLegendOpen((open) => !open)}
+              aria-expanded={legendOpen}
+              className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-primary hover:bg-slate-800/60"
+            >
+              Légende
+              {legendOpen ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronUp className="h-4 w-4" />
+              )}
+            </button>
+
+            {legendOpen && (
+              <div className="max-h-[45vh] space-y-4 overflow-y-auto border-t border-slate-700 p-3">
+                <section>
+                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Secteurs ICC (remplissage)
+                  </h3>
+                  <ul className="space-y-1.5">
+                    {secteurs.map((secteur) => (
+                      <li key={secteur} className="flex items-center gap-2">
+                        <span
+                          className="h-3 w-3 shrink-0 rounded-full border border-white/30"
+                          style={{
+                            backgroundColor: getSecteurCouleur(secteur),
+                          }}
+                        />
+                        <span className="text-xs leading-tight text-slate-200">
+                          {secteur.trim()}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+
+                <section>
+                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Types d'acteurs (contour)
+                  </h3>
+                  <ul className="space-y-1.5">
+                    {typesActeur.map((typeActeur) => (
+                      <li key={typeActeur} className="flex items-center gap-2">
+                        <span
+                          className="h-3 w-3 shrink-0 rounded-full border-[3px] bg-transparent"
+                          style={{
+                            borderColor: getTypeActeurCouleur(typeActeur),
+                          }}
+                        />
+                        <span className="text-xs leading-tight text-slate-200">
+                          {typeActeur.trim()}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              </div>
+            )}
           </div>
         )}
+
+        {/* Actors without coordinates (top-right), hidden when the menu is open */}
+        {!isMenuOpen &&
+          showMissingCoordsList &&
+          acteursManquantsVisibles.length > 0 && (
+            <div className="absolute right-3 top-3 z-10 flex max-h-[60%] w-80 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border border-slate-700 bg-slate-900/95 shadow-xl backdrop-blur-sm">
+              <div className="flex items-center justify-between border-b border-slate-700 px-4 py-2.5">
+                <h2 className="text-xs font-bold text-white">
+                  Acteurs sans coordonnées ({acteursManquantsVisibles.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowMissingCoordsList(false)}
+                  aria-label="Fermer"
+                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <ul className="space-y-2 overflow-y-auto p-4 text-xs">
+                {acteursManquantsVisibles.map((acteur) => (
+                  <li
+                    key={String(acteur.id)}
+                    className="border-b border-slate-700 pb-2 last:border-0"
+                  >
+                    <p className="font-semibold text-slate-200">
+                      {acteur.nom_officiel || acteur.accronyme || "Acteur ICC"}
+                    </p>
+                    <p className="mt-0.5 text-slate-400">
+                      {acteur.adresse || "Adresse introuvable"}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
       </div>
     </div>
   );

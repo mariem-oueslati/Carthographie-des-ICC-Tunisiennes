@@ -79,7 +79,11 @@ export default defineConfig([
 
 ## Supabase geocoding
 
-When the map opens, it immediately displays saved coordinates and geocodes actors with an address but no coordinates in the background. Before using it, apply `supabase/migrations/20261128000000_icc_anon_geolocation_updates.sql` to the hosted Supabase project. It adds `latitude`, `longitude`, and `geo_precision`, and limits anonymous updates to those columns and eligible rows.
+The app geocodes ICC actors with an address but no coordinates in the background on every page, not only on the map. Creating an actor or changing its address through the app also attempts geocoding before saving. Nominatim requests are sequential and rate-limited. Supabase triggers clear stale coordinates after an address change and keep `latitude`, `longitude`, and the PostGIS `location` point synchronized in both directions. Realtime lets an open app process new or changed rows entered outside the app.
+
+The Supabase database needs triggers for `public.icc` to synchronize `latitude`, `longitude`, and `location` and clear stale coordinates after `adresse` changes. It expects PostGIS and the columns `adresse`, `latitude`, `longitude`, `geo_precision`, and `location` (`geography(Point, 4326)`). Keep anonymous updates limited to geolocation columns; do not grant full-table writes just to geocode. Supabase RLS must separately authorize any create, edit, or delete actions.
+
+Background Nominatim processing requires the website to be open and connected. For geocoding to continue while the website is closed, deploy a server-side Supabase Edge Function or webhook worker; a database trigger cannot make external Nominatim requests by itself.
 
 Configure the project URL and publishable key in `.env`:
 
@@ -91,6 +95,8 @@ NOMINATIM_CONTACT=you@example.org
 
 The frontend uses `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for its Supabase client. Never use a service-role or secret key in a `VITE_` variable.
 
+The map reads the PostGIS point from Supabase and decodes its EWKB response. The point migration should backfill valid stored coordinates and add a GiST index for spatial queries.
+
 To run a one-time backfill from the `wao` directory:
 
 ```sh
@@ -98,3 +104,7 @@ npm run geocode:backfill -- 50
 ```
 
 Use `--retry-not-found` to retry addresses previously marked as not found. Requests are sequential and rate-limited; public Nominatim is intended for low-volume use only.
+
+## Interactive map
+
+The map is rendered with MapLibre GL JS and uses OpenFreeMap's Liberty style by default. To use another compatible style URL, set `VITE_OPENFREEMAP_STYLE_URL` in `.env`; no OpenFreeMap API key is required for the default style.

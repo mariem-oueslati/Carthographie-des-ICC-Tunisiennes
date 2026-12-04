@@ -7,11 +7,10 @@ import {
   MapPin,
   Mail,
   Phone,
-  Edit,
-  Trash2,
   Save,
   AlertTriangle,
-  ExternalLink,
+  Edit,
+  Trash2,
 } from "lucide-react";
 
 interface ActeurDetailModalProps {
@@ -177,7 +176,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
           longitude,
           geo_precision: editForm.geo_precision,
         },
-        "Administrateur",
+        "Contributeur",
         "Mise à jour des informations de l'acteur",
       );
 
@@ -214,16 +213,6 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
       setSaving(false);
     }
   };
-
-  const hasCoordinates =
-    typeof acteur.latitude === "number" &&
-    Number.isFinite(acteur.latitude) &&
-    acteur.latitude >= -90 &&
-    acteur.latitude <= 90 &&
-    typeof acteur.longitude === "number" &&
-    Number.isFinite(acteur.longitude) &&
-    acteur.longitude >= -180 &&
-    acteur.longitude <= 180;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
@@ -275,10 +264,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
             type="button"
             disabled={saving}
             onClick={() => {
-              if (isEditing) {
-                setEditForm({ ...acteur });
-              }
-
+              if (isEditing) setEditForm({ ...acteur });
               setIsEditing(!isEditing);
               setErrorMessage("");
             }}

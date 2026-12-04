@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useApp } from "../context/AppContext";
 import type { NavTab } from "../context/AppContext";
 import {
@@ -11,7 +11,6 @@ import {
   FileText,
   Bell,
   Bot,
-  ShieldCheck,
   Menu,
   X,
 } from "lucide-react";
@@ -25,8 +24,7 @@ interface NavItem {
 }
 
 export const Navigation: React.FC = () => {
-  const { activeTab, setActiveTab } = useApp();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const { activeTab, setActiveTab, isMenuOpen, setIsMenuOpen } = useApp();
   const navItems: NavItem[] = [
     { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
     {
@@ -53,11 +51,6 @@ export const Navigation: React.FC = () => {
       label: "Assistant IA",
       icon: Bot,
     },
-    {
-      id: "admin",
-      label: "Administration",
-      icon: ShieldCheck,
-    },
   ];
 
   return (
@@ -65,52 +58,70 @@ export const Navigation: React.FC = () => {
       <header className="bg-slate-950 border-b border-slate-800 sticky top-0 z-40">
         <div className="px-4 lg:px-6 h-16 flex items-center gap-4">
           <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="p-2 text-slate-400 hover:text-white rounded-lg"
+            onClick={() => setIsMenuOpen(!isMenuOpen)}
+            className="p-2 text-slate-400 hover:text-white rounded-lg shrink-0"
           >
-            {menuOpen ? (
+            {isMenuOpen ? (
               <X className="w-5 h-5" />
             ) : (
               <Menu className="w-5 h-5" />
             )}
           </button>
 
-          <div
+          {/* Logo */}
+          <button
             onClick={() => setActiveTab("dashboard")}
-            className="flex items-center gap-2.5 cursor-pointer"
+            className="flex items-center gap-2.5 shrink-0 text-left"
           >
             <img
               src="/logowao.png"
-              style={{
-                height: "40px",
-                width: "auto",
-                objectFit: "contain",
-              }}
+              className="h-10 w-auto object-contain"
               alt="WAO logo"
             />
 
             <div>
-              <div className="text-sm font-black tracking-wider text-white">
+              <div className="text-sm font-black tracking-wider text-white whitespace-nowrap">
                 WIDE ANGLE <span className="text-secondary">OBSERVATORY</span>
               </div>
               <div className="text-[10px] text-slate-400 hidden sm:block">
                 Observatoire des Industries Culturelles & Créatives Tunisiennes
               </div>
             </div>
-          </div>
+          </button>
+
+          {/* Buttons */}
+          <nav className="ml-auto flex items-center gap-4 sm:gap-6 lg:gap-8">
+            {[
+              { id: "dashboard", label: "Tableau de bord" },
+              { id: "map", label: "Carte Interactive" },
+              { id: "acteurs", label: "Acteurs ICC" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id as NavTab)}
+                className={`text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors  ${
+                  activeTab === item.id
+                    ? "text-secondary"
+                    : "text-black hover:text-secondary"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
         </div>
       </header>
 
       <div
         className={`fixed inset-0 z-50 transition-opacity duration-300 ${
-          menuOpen
+          isMenuOpen
             ? "visible opacity-100"
             : "invisible opacity-0 pointer-events-none"
         }`}
       >
         <div
           className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-          onClick={() => setMenuOpen(false)}
+          onClick={() => setIsMenuOpen(false)}
         />
 
         <aside
@@ -118,7 +129,7 @@ export const Navigation: React.FC = () => {
           bg-slate-900 border-r border-slate-800
           flex flex-col justify-between overflow-y-auto p-4
           transition-transform duration-300 ${
-            menuOpen ? "translate-x-0" : "-translate-x-full"
+            isMenuOpen ? "translate-x-0" : "-translate-x-full"
           }`}
         >
           <div className="space-y-4">
@@ -139,7 +150,7 @@ export const Navigation: React.FC = () => {
               </div>
 
               <button
-                onClick={() => setMenuOpen(false)}
+                onClick={() => setIsMenuOpen(false)}
                 className="text-slate-400 hover:text-white p-1"
               >
                 <X className="w-5 h-5" />
@@ -156,7 +167,7 @@ export const Navigation: React.FC = () => {
                     key={item.id}
                     onClick={() => {
                       setActiveTab(item.id);
-                      setMenuOpen(false);
+                      setIsMenuOpen(false);
                     }}
                     className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-sm font-semibold transition-all ${
                       isActive
@@ -183,9 +194,9 @@ export const Navigation: React.FC = () => {
           {/* SIDEBAR FOOTER */}
           <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
             <div>WAO - Wide Angle Observatory</div>
-            <div className="text-[10px] text-slate-500">
-              Observatoire des Industries Culturelles & Créatives Tunisiennes
-              (0.1)
+            <div className="text-[10px] ">
+              Ce projet est mené par les étudiants de la 4ème cohorte du Master
+              Professionnel MEMICC de l'ESSECT
             </div>
           </div>
         </aside>

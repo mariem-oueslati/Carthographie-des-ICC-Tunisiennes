@@ -5,6 +5,7 @@ import React, {
   useState,
   useMemo,
   useCallback,
+  useRef,
 } from "react";
 import { iccService, type HostedIccActeur } from "../services/iccService";
 import type {
@@ -21,6 +22,11 @@ import type {
   WebSource,
 } from "../models/types";
 import { supabase } from "../lib/supabase";
+import {
+  geocodeAddress,
+  getGeolocationPrecision,
+  NominatimRateLimitError,
+} from "../services/nominatimService";
 
 type HostedIccActeurUpdates = Partial<Omit<HostedIccActeur, "id">>;
 
@@ -55,6 +61,50 @@ const prepareHostedActeur = (
   };
 };
 
+const normalizeAddress = (address: string | null | undefined) =>
+  (address ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr");
+
+const hasValidCoordinates = (acteur: {
+  latitude?: number | null;
+  longitude?: number | null;
+}) =>
+  typeof acteur.latitude === "number" &&
+  Number.isFinite(acteur.latitude) &&
+  acteur.latitude >= -90 &&
+  acteur.latitude <= 90 &&
+  typeof acteur.longitude === "number" &&
+  Number.isFinite(acteur.longitude) &&
+  acteur.longitude >= -180 &&
+  acteur.longitude <= 180;
+
+const geocodeActeurIfNeeded = async (
+  acteur: Omit<HostedIccActeur, "id">,
+): Promise<Omit<HostedIccActeur, "id">> => {
+  const address = acteur.adresse?.trim() ?? "";
+  if (!address || hasValidCoordinates(acteur)) return acteur;
+
+  try {
+    const location = await geocodeAddress(address);
+    return {
+      ...acteur,
+      latitude: location?.latitude ?? null,
+      longitude: location?.longitude ?? null,
+      geo_precision: location ? getGeolocationPrecision(location) : "not_found",
+    };
+  } catch (error) {
+    console.error(
+      "Geocoding the ICC address failed; it will be retried in the background:",
+      error,
+    );
+    return {
+      ...acteur,
+      latitude: null,
+      longitude: null,
+      geo_precision: "address_changed",
+    };
+  }
+};
+
 const unsupportedSchemaOperation =
   (message: string) =>
   async (...args: unknown[]): Promise<never> => {
@@ -87,8 +137,7 @@ export type NavTab =
   | "secteur_iccs"
   | "reports"
   | "news"
-  | "ai-assistant"
-  | "admin";
+  | "ai-assistant";
 
 interface AppContextType {
   acteurs: HostedIccActeur[];
@@ -98,6 +147,9 @@ interface AppContextType {
   sources: WebSource[];
   news: EcosystemNews[];
   loading: boolean;
+  isGeocoding: boolean;
+  isMenuOpen: boolean;
+  setIsMenuOpen: (open: boolean) => void;
   acteurLoadError: string | null;
   filterDemo: "all" | "real-only" | "demo-only";
   setFilterDemo: (val: "all" | "real-only" | "demo-only") => void;
@@ -110,9 +162,6 @@ interface AppContextType {
   setSelectedActeurForDetail: (acteur: HostedIccActeur | null) => void;
   backendHealth: BackendHealthStatus | null;
   centralSyncStatus: CentralSyncStatus;
-  adminJwtToken: string;
-  setAdminJwtToken: (token: string) => void;
-  clearAdminJwtToken: () => void;
   checkBackendHealth: () => Promise<BackendHealthStatus>;
   migrateLocalToCentral: (options?: {
     forceDuplicateNames?: boolean;
@@ -172,6 +221,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const news: EcosystemNews[] = [];
   const [loading, setLoading] = useState(true);
   const [acteurLoadError, setActeurLoadError] = useState<string | null>(null);
+  const [isGeocoding, setIsGeocoding] = useState(false);
+  const [geocodingRetryVersion, setGeocodingRetryVersion] = useState(0);
+  const geocodingInProgressRef = useRef(false);
+  const attemptedGeocodingAddressesRef = useRef(new Map<string, string>());
+  const geocodingRetryTimerRef = useRef<number | null>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [filterDemo, setFilterDemo] = useState<
     "all" | "real-only" | "demo-only"
   >("all");
@@ -192,28 +247,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       centralActeurCount: 0,
     },
   );
-
-  // Strict volatile RAM admin JWT session shared across economic & reporting views
-  // Never persisted to localStorage, sessionStorage, or IndexedDB
-  const [adminJwtToken, setAdminJwtTokenState] = useState<string>("");
-
-  const setAdminJwtToken = useCallback((token: string) => {
-    const clean = token ? token.trim() : "";
-    setAdminJwtTokenState(clean);
-  }, []);
-
-  const clearAdminJwtToken = useCallback(() => {
-    setAdminJwtTokenState("");
-  }, []);
-
-  // One-time startup purge of legacy icc_admin_key_cache without reading, transmitting, or reusing its value
-  useEffect(() => {
-    try {
-      window.localStorage.removeItem("icc_admin_key_cache");
-    } catch {
-      // Ignore storage access errors in restricted contexts
-    }
-  }, []);
 
   const refreshData = useCallback(
     async (options: { silent?: boolean } = {}) => {
@@ -259,6 +292,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     [],
   );
 
+  useEffect(() => {
+    const channel = supabase
+      .channel("icc-realtime")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "icc",
+        },
+        () => {
+          refreshData({ silent: true });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshData]);
+
   const checkBackendHealth =
     useCallback(async (): Promise<BackendHealthStatus> => {
       try {
@@ -293,6 +347,115 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     void Promise.resolve().then(() => refreshData());
   }, [refreshData]);
 
+  useEffect(() => {
+    if (
+      loading ||
+      !centralSyncStatus.isConnected ||
+      geocodingInProgressRef.current
+    ) {
+      return;
+    }
+
+    const pendingActeurs = acteurs.filter((acteur) => {
+      const id = String(acteur.id);
+      const address = acteur.adresse?.trim() ?? "";
+      const addressKey = normalizeAddress(address);
+
+      return (
+        address.length > 0 &&
+        !hasValidCoordinates(acteur) &&
+        acteur.geo_precision !== "not_found" &&
+        attemptedGeocodingAddressesRef.current.get(id) !== addressKey
+      );
+    });
+
+    if (pendingActeurs.length === 0) return;
+
+    geocodingInProgressRef.current = true;
+    setIsGeocoding(true);
+
+    const geocodePendingActeurs = async () => {
+      let updatedCount = 0;
+      let retryDelay: number | null = null;
+
+      try {
+        for (const acteur of pendingActeurs) {
+          const id = String(acteur.id);
+          const address = acteur.adresse?.trim() ?? "";
+          const addressKey = normalizeAddress(address);
+          const acteurNom =
+            acteur.nom_officiel || acteur.accronyme || String(acteur.id);
+          let location: Awaited<ReturnType<typeof geocodeAddress>>;
+
+          try {
+            location = await geocodeAddress(address);
+          } catch (error) {
+            console.error(`Échec de géolocalisation de ${acteurNom}:`, error);
+            retryDelay =
+              error instanceof NominatimRateLimitError ? 60_000 : 30_000;
+            break;
+          }
+
+          try {
+            await iccService.updateGeolocation(
+              acteur.id,
+              {
+                latitude: location?.latitude ?? null,
+                longitude: location?.longitude ?? null,
+                geo_precision: location
+                  ? getGeolocationPrecision(location)
+                  : "not_found",
+              },
+              { expectedAddress: acteur.adresse ?? undefined },
+            );
+            attemptedGeocodingAddressesRef.current.set(id, addressKey);
+            updatedCount += 1;
+          } catch (error) {
+            console.error(
+              `Impossible d'enregistrer la géolocalisation de ${acteurNom}:`,
+              error,
+            );
+            retryDelay = 60_000;
+            break;
+          }
+        }
+      } finally {
+        try {
+          if (updatedCount > 0 || retryDelay !== null) {
+            await refreshData({ silent: true });
+          }
+        } finally {
+          geocodingInProgressRef.current = false;
+          setIsGeocoding(false);
+        }
+
+        if (retryDelay !== null && geocodingRetryTimerRef.current === null) {
+          geocodingRetryTimerRef.current = window.setTimeout(() => {
+            geocodingRetryTimerRef.current = null;
+            setGeocodingRetryVersion((version) => version + 1);
+          }, retryDelay);
+        }
+      }
+    };
+
+    void geocodePendingActeurs();
+  }, [
+    acteurs,
+    centralSyncStatus.isConnected,
+    geocodingRetryVersion,
+    loading,
+    refreshData,
+  ]);
+
+  useEffect(
+    () => () => {
+      if (geocodingRetryTimerRef.current !== null) {
+        window.clearTimeout(geocodingRetryTimerRef.current);
+      }
+    },
+    [],
+  );
+
   const filteredActeurs = useMemo(() => {
     if (filterDemo === "demo-only") {
       return [];
@@ -311,7 +474,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
       );
     }
     const createdActeur = await iccService.createActeur(
-      prepareHostedActeur(acteurData),
+      await geocodeActeurIfNeeded(prepareHostedActeur(acteurData)),
     );
     await refreshData();
     return createdActeur;
@@ -320,7 +483,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   const updateActeur = async (
     id: string | number,
     updates: HostedIccActeurUpdates,
-    authorName = "Administrateur",
+    authorName = "Contributeur",
     reason = "Mise à jour des informations",
   ) => {
     void authorName;
@@ -340,7 +503,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         "Aucune colonne ICC française à modifier n'a été fournie.",
       );
     }
-    const updatedActeur = await iccService.updateActeur(id, updates);
+
+    let updatesToSave = updates;
+    const addressChanged =
+      updates.adresse !== undefined &&
+      normalizeAddress(updates.adresse) !== normalizeAddress(existing.adresse);
+    const nextLatitude =
+      updates.latitude === undefined ? existing.latitude : updates.latitude;
+    const nextLongitude =
+      updates.longitude === undefined ? existing.longitude : updates.longitude;
+    const coordinatesChanged =
+      (nextLatitude ?? null) !== (existing.latitude ?? null) ||
+      (nextLongitude ?? null) !== (existing.longitude ?? null);
+
+    if (addressChanged && !coordinatesChanged) {
+      const newAddress = updates.adresse?.trim() ?? "";
+      try {
+        const location = newAddress ? await geocodeAddress(newAddress) : null;
+        updatesToSave = {
+          ...updates,
+          latitude: location?.latitude ?? null,
+          longitude: location?.longitude ?? null,
+          geo_precision: location
+            ? getGeolocationPrecision(location)
+            : newAddress
+              ? "not_found"
+              : "unknown",
+        };
+      } catch (error) {
+        console.error(
+          "Geocoding the edited address failed; the map will retry it in the background:",
+          error,
+        );
+        updatesToSave = {
+          ...updates,
+          latitude: null,
+          longitude: null,
+          geo_precision: "address_changed",
+        };
+      }
+    }
+
+    const updatedActeur = await iccService.updateActeur(id, updatesToSave);
     if (String(selectedActeurForDetail?.id) === String(id)) {
       setSelectedActeurForDetail(updatedActeur);
     }
@@ -429,9 +633,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
           table: "icc",
         },
         (payload) => {
-          console.log("Supabase ICC change detected:", payload);
-
-          // Reload actors without displaying the initial loading state
           void refreshData({ silent: true });
         },
       )
@@ -454,6 +655,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         sources,
         news,
         loading,
+        isGeocoding,
+        isMenuOpen,
+        setIsMenuOpen,
         acteurLoadError,
         filterDemo,
         setFilterDemo,
@@ -466,9 +670,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         setSelectedActeurForDetail,
         backendHealth,
         centralSyncStatus,
-        adminJwtToken,
-        setAdminJwtToken,
-        clearAdminJwtToken,
         checkBackendHealth,
         migrateLocalToCentral,
         refreshData,

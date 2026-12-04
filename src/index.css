@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "leaflet/dist/leaflet.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 @theme static {
   --color-background: #ffffff;
@@ -148,8 +148,8 @@
   border-color: #d7d1da !important;
 }
 
-/* Leaflet map fix and custom styling */
-.leaflet-container {
+/* MapLibre map and custom marker styling */
+.maplibregl-map {
   width: 100%;
   height: 100%;
   font-family: var(--font-paragraph);
@@ -157,7 +157,7 @@
   background-color: #f5f3f6;
 }
 
-.leaflet-popup-content-wrapper {
+.maplibregl-popup-content {
   background-color: #ffffff !important;
   color: #24212a !important;
   border-radius: 12px !important;
@@ -165,28 +165,60 @@
   box-shadow:
     0 20px 25px -5px rgba(25, 16, 29, 0.15),
     0 8px 10px -6px rgba(25, 16, 29, 0.12) !important;
-  padding: 0 !important;
+  padding: 14px !important;
   overflow: hidden;
-}
-
-.leaflet-popup-content {
-  margin: 0 !important;
+  font-family: var(--font-paragraph);
+  font-size: 12px;
   line-height: 1.5;
 }
 
-.leaflet-popup-tip {
-  background-color: #ffffff !important;
-  border: 1px solid #e7e3e9 !important;
+.maplibregl-popup-close-button {
+  color: #6b6470;
+  padding: 5px 8px;
+  font-size: 18px;
 }
 
-.leaflet-container a.leaflet-popup-close-button {
-  color: #6b6470 !important;
-  padding: 8px !important;
-  font-size: 18px !important;
+.maplibregl-popup-close-button:hover {
+  color: #910033;
+  background-color: transparent;
 }
 
-.leaflet-container a.leaflet-popup-close-button:hover {
-  color: #910033 !important;
+.wao-map-marker {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #64748b;
+  border-radius: 9999px;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.45);
+  cursor: pointer;
+}
+
+.wao-map-popup-title {
+  display: block;
+  margin: 0 18px 6px 0;
+  color: #24212a;
+  font-family: var(--font-title);
+  font-size: 14px;
+}
+
+.wao-map-popup p {
+  margin: 4px 0;
+  color: #4b4650;
+}
+
+.wao-map-popup-button {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #910033;
+  padding: 6px 10px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wao-map-popup-button:hover {
+  background: #3c1422;
 }
 
 /* Custom scrollbars */

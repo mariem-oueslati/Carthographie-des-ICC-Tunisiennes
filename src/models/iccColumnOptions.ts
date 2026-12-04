@@ -4,7 +4,7 @@ export const ICC_COLUMN_OPTIONS = {
     "Artisanat",
     "Arts numériques",
     "Arts du Spectacle",
-    "Beaux Arts",
+    "Beaux-arts",
     "Cinéma et Audiovisuel ",
     "Communication",
     "Danse et Art Vivant",

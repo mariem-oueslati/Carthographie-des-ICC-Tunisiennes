@@ -12,6 +12,23 @@ export interface NominatimLocation {
   addressType: string;
 }
 
+export type GeolocationPrecision =
+  | "exact_address"
+  | "approximate_locality";
+
+export function getGeolocationPrecision(
+  location: NominatimLocation,
+): GeolocationPrecision {
+  const hasStreetAddress = Boolean(
+    location.address.house_number &&
+      (location.address.road ||
+        location.address.pedestrian ||
+        location.address.residential),
+  );
+
+  return hasStreetAddress ? "exact_address" : "approximate_locality";
+}
+
 interface NominatimResponse {
   lat: string;
   lon: string;
@@ -64,8 +81,7 @@ function queueRequest<T>(request: () => Promise<T>): Promise<T> {
 
 /**
  * Searches for several possible Tunisian locations.
- * Call this only after the user submits a search,
- * not on every keystroke.
+ * Use for submitted searches or queued background geocoding, never per keystroke.
  */
 export function searchAddresses(
   address: string,

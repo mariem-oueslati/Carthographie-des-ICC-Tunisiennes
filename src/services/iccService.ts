@@ -29,6 +29,7 @@ export interface HostedIccActeur {
   longitude?: number | null;
   geo_precision?: string | null;
   validation_status?: string | null;
+  location?: string | null;
 }
 
 export interface IccGeolocationUpdate {
@@ -57,6 +58,7 @@ export const ICC_ACTOR_COLUMNS = {
   latitude: "latitude",
   longitude: "longitude",
   geo_precision: "geo_precision",
+  location: "location",
 } as const;
 
 const ICC_ACTOR_SELECT = [
@@ -79,6 +81,7 @@ const ICC_ACTOR_SELECT = [
   ICC_ACTOR_COLUMNS.latitude,
   ICC_ACTOR_COLUMNS.longitude,
   ICC_ACTOR_COLUMNS.geo_precision,
+  ICC_ACTOR_COLUMNS.location,
 ].join(",");
 
 export interface Filter {
@@ -314,6 +317,7 @@ export const iccService = {
   async updateGeolocation(
     id: string | number,
     geolocation: IccGeolocationUpdate,
+    options: { expectedAddress?: string; allowOverwrite?: boolean } = {},
   ): Promise<IccGeolocationUpdate> {
     const { latitude, longitude, geo_precision } = geolocation;
     const isNotFound = geo_precision === "not_found";
@@ -334,13 +338,21 @@ export const iccService = {
       throw new Error("Les coordonnées de géolocalisation sont invalides.");
     }
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("icc")
       .update({ latitude, longitude, geo_precision })
       .eq("id", id)
       .not("adresse", "is", null)
-      .neq("adresse", "")
-      .or("latitude.is.null,longitude.is.null")
+      .neq("adresse", "");
+
+    if (options.expectedAddress !== undefined) {
+      query = query.eq("adresse", options.expectedAddress);
+    }
+    if (!options.allowOverwrite) {
+      query = query.or("latitude.is.null,longitude.is.null");
+    }
+
+    const { data, error } = await query
       .select("id,latitude,longitude,geo_precision")
       .maybeSingle();
 
@@ -352,7 +364,7 @@ export const iccService = {
     }
     if (!data) {
       throw new Error(
-        "Aucune ligne géolocalisable n'a été mise à jour. Vérifiez la politique RLS anonyme et que l'acteur possède une adresse sans coordonnées.",
+        "Aucune ligne géolocalisable n'a été mise à jour. Vérifiez l'adresse, les coordonnées actuelles et la politique RLS Supabase.",
       );
     }
 

@@ -2,16 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useApp } from "../context/AppContext";
 import { EChartWrapper } from "../components/EChartWrapper";
 import type { EChartsOption } from "echarts";
-import {
-  Users,
-  Grid,
-  CalendarCheck,
-  AlertTriangle,
-  PlusCircle,
-  Map as MapIcon,
-  FileSpreadsheet,
-  ArrowRight,
-} from "lucide-react";
+import { Users } from "lucide-react";
 import {
   canonicalizeIccValue,
   getCanonicalIccValues,
@@ -50,8 +41,7 @@ const getPredefinedCategoryCounts = (
 };
 
 export const DashboardPage: React.FC = () => {
-  const { filteredActeurs, acteurs, news, qualityIssues, setActiveTab } =
-    useApp();
+  const { filteredActeurs, acteurs, news } = useApp();
 
   const currentYear = new Date().getFullYear();
 
@@ -416,37 +406,45 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="w-full max-w-none p-6 space-y-6">
-      {/* Header Banner & Demo data separation */}
-      <div className="bg-white border border-slate-700/80 rounded-2xl p-6 shadow-xl relative overflow-hidden">
+      {/* Header Banner & Total Actors */}
+      <div className="relative grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(220px,0.35fr)] gap-5 bg-white border border-slate-700/80 rounded-2xl p-4 sm:p-6 shadow-xl overflow-hidden">
+        {/* Background decoration */}
         <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-radial from-primary/10 via-transparent to-transparent pointer-events-none" />
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div>
-            <h1 className="text-2xl lg:text-3xl font-extrabold text-primary tracking-tight">
-              Tableau de bord de veille & cartographie
-            </h1>
-            <p className="text-black text-sm mt-1 max-w-2xl">
-              Indicateurs statistiques consolidés sur les infrastructures
-              culturelles, entreprises créatives, associations et collectifs
-              répertoriés à travers les 24 gouvernorats tunisiens.
-            </p>
+
+        {/* Header content */}
+        <div className="relative z-10 flex flex-col justify-center min-w-0">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-primary tracking-tight">
+            Tableau de bord de veille & cartographie
+          </h1>
+
+          <p className="text-black text-sm mt-2 max-w-2xl leading-relaxed">
+            Indicateurs statistiques consolidés sur les infrastructures
+            culturelles, entreprises créatives, associations et collectifs
+            répertoriés à travers les 24 gouvernorats tunisiens.
+          </p>
+        </div>
+
+        {/* Total Acteurs */}
+        <div className="relative z-10 min-w-0 bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 sm:p-5 flex flex-col justify-center min-h-27.5">
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-semibold uppercase tracking-wider">
+              Acteurs ICC
+            </span>
+          </div>
+
+          <div className="text-3xl sm:text-4xl font-black flex items-center justify-between gap-4 text-white tabular-nums">
+            <span>{metrics.total}</span>
+            <Users className="w-10 h-10 sm:w-12 sm:h-12 text-primary shrink-0" />
+          </div>
+
+          <div className="text-[11px] text-primary/90 mt-1 font-medium">
+            Répertoriés
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {/* Total Acteurs */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-semibold uppercase">Acteurs ICC</span>
-            <Users className="w-4 h-4 text-primary" />
-          </div>
-          <div className="text-2xl font-black text-white">{metrics.total}</div>
-          <div className="text-[11px] text-primary/90 mt-1 font-medium">
-            Répertoriés
-          </div>
-        </div>
-
-        {/* ICC secteur_iccs */}
+        {/* ICC secteur_iccs
         <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase">
@@ -461,7 +459,7 @@ export const DashboardPage: React.FC = () => {
           <div className="text-[11px] text-secondary/90 mt-1 font-medium">
             Actifs en Tunisie
           </div>
-        </div>
+        </div> */}
 
         {/* Infrastructures
         <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
@@ -479,7 +477,7 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div> */}
 
-        {/* Projects & Events */}
+        {/* Projects & Events
         <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase">
@@ -496,7 +494,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Records with an adresse */}
-        <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
+        {/* <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-xs font-semibold uppercase">
               Avec adresse
@@ -509,7 +507,7 @@ export const DashboardPage: React.FC = () => {
           <div className="text-[11px] text-slate-400 mt-1 font-medium">
             Valeur présente dans adresse
           </div>
-        </div>
+        </div> */}
 
         {/* Records with contact information
         <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-4 flex flex-col justify-between">
@@ -528,88 +526,6 @@ export const DashboardPage: React.FC = () => {
         </div>
        */}
       </div>
-      {/* Quick Action Shortcuts */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <button
-          onClick={() => setActiveTab("map")}
-          className="flex items-center justify-between p-3.5 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 rounded-xl text-left transition-all group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/20 text-primary flex items-center justify-center">
-              <MapIcon className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-primary">
-                Carte Interactive
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Visualiser les acteurs par région
-              </div>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-primary transition-transform group-hover:translate-x-1" />
-        </button>
-
-        <button
-          onClick={() => setActiveTab("collect")}
-          className="flex items-center justify-between p-3.5 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 rounded-xl text-left transition-all group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-accent/20 text-accent flex items-center justify-center">
-              <PlusCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-emerald-300">
-                Nouvel Acteur
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Enregistrer une contribution
-              </div>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-accent transition-transform group-hover:translate-x-1" />
-        </button>
-
-        <button
-          onClick={() => setActiveTab("import")}
-          className="flex items-center justify-between p-3.5 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 rounded-xl text-left transition-all group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-cyan-500/20 text-secondary flex items-center justify-center">
-              <FileSpreadsheet className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-secondary">
-                Importer Excel / CSV
-              </div>
-              <div className="text-[11px] text-slate-400">
-                Chargement en masse avec mapping
-              </div>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-secondary transition-transform group-hover:translate-x-1" />
-        </button>
-
-        <button
-          onClick={() => setActiveTab("admin")}
-          className="flex items-center justify-between p-3.5 bg-slate-800/70 hover:bg-slate-800 border border-slate-700 rounded-xl text-left transition-all group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="text-xs font-bold text-white group-hover:text-amber-300">
-                Qualité des Données
-              </div>
-              <div className="text-[11px] text-slate-400">
-                {qualityIssues.length} anomalies détectées
-              </div>
-            </div>
-          </div>
-          <ArrowRight className="w-4 h-4 text-slate-500 group-hover:text-amber-400 transition-transform group-hover:translate-x-1" />
-        </button>
-      </div>
 
       {/* Interactive Charts Row 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -621,9 +537,6 @@ export const DashboardPage: React.FC = () => {
                 Acteurs par Secteur ICC
               </h3>
             </div>
-            <span className="text-xs text-primary font-semibold">
-              {metrics.total} acteurs
-            </span>
           </div>
           <EChartWrapper
             option={secteur_iccChartOption}
@@ -638,7 +551,6 @@ export const DashboardPage: React.FC = () => {
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">
                 Répartition par taille d'organisation
               </h3>
-              <p className="text-xs text-slate-400">Acteurs selon la taille</p>
             </div>
           </div>
           <EChartWrapper
@@ -681,12 +593,8 @@ export const DashboardPage: React.FC = () => {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
           <div>
             <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-              Acteurs par année de création
+              Évolution du nombre des ICC crées
             </h3>
-
-            <p className="text-xs text-slate-400 mt-1">
-              Évolution du nombre d'acteurs selon leur année de création
-            </p>
           </div>
 
           {/* Year interval filter */}

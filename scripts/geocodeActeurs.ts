@@ -9,8 +9,7 @@ const retryNotFound = args.includes("--retry-not-found");
 
 function createSupabasePublishableClient() {
   const supabaseUrl =
-    process.env.SUPABASE_URL?.trim() ||
-    process.env.VITE_SUPABASE_URL?.trim();
+    process.env.SUPABASE_URL?.trim() || process.env.VITE_SUPABASE_URL?.trim();
   const publishableKey =
     process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
     process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -69,7 +68,6 @@ async function main() {
       `Échec id=${failure.id} (${failure.name}) : ${failure.reason}`,
     );
   }
-  console.log(JSON.stringify(result, null, 2));
   if (result.errors > 0) process.exitCode = 1;
 }
 

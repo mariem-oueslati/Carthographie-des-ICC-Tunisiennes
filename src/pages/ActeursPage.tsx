@@ -475,7 +475,7 @@ export const ActeursPage: React.FC = () => {
                                 rel="noopener noreferrer"
                                 className="inline-flex max-w-72 items-center gap-1 truncate text-accent hover:underline"
                               >
-                                <ExternalLink className="h-3 w-3 shrink-0" />
+                                {/* <ExternalLink className="h-3 w-3 shrink-0" /> */}
                                 <span className="truncate">{value}</span>
                               </a>
                             ) : key === "email" && value ? (
