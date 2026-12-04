@@ -47,6 +47,8 @@ const acteurColumns = [
   { key: "cible", label: "Cible" },
   { key: "perimetre_marche", label: "Périmètre de Marché" },
   { key: "adresse", label: "Adresse" },
+  { key: "email", label: "Email" },
+  { key: "sources", label: "Sources" },
 ] as const;
 
 type ActeurColumn = (typeof acteurColumns)[number]["key"];
