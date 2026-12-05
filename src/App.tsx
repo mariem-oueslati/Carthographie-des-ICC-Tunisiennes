@@ -4,9 +4,9 @@ import { Navigation } from "./components/Navigation";
 import { DashboardPage } from "./pages/DashboardPage";
 import { InteractiveMap } from "./components/InteractiveMap";
 import { ActeursPage } from "./pages/ActeursPage";
+import { AnalyseSecPage } from "./pages/AnalyseSecPage";
 //import { DataCollectionPage } from "./pages/DataCollectionPage";
 // import { DataImportPage } from "./pages/DataImportPage";
-// import { secteur_iccAnalysisPage } from "./pages/secteur_iccAnalysisPage";
 // import { ReportsPage } from "./pages/ReportsPage";
 // import { NewsPage } from "./pages/NewsPage";
 // import { AiAssistantPage } from "./pages/AiAssistantPage";
@@ -78,9 +78,9 @@ const AppContent: React.FC = () => {
           />
         )}
         {activeTab === "acteurs" && <ActeursPage />}
+        {activeTab === "secteur_iccs" && <AnalyseSecPage />}
         {/* {activeTab === "collect" && <DataCollectionPage />}
         {activeTab === "import" && <DataImportPage />}
-        {activeTab === "secteur_iccs" && <secteur_iccAnalysisPage />}
         {activeTab === "reports" && <ReportsPage />}
         {activeTab === "news" && <NewsPage />}
         {activeTab === "ai-assistant" && <AiAssistantPage />}

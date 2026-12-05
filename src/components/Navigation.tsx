@@ -37,10 +37,7 @@ export const Navigation: React.FC = () => {
       label: "Acteurs ICC",
       icon: Building2,
     },
-    { id: "collect", label: "Collecte de données", icon: PlusCircle },
-    { id: "import", label: "Importation fichiers", icon: FileSpreadsheet },
-    { id: "secteur_iccs", label: "Analyse secteur_iccielle", icon: Layers },
-    { id: "reports", label: "Rapports & Synthèses", icon: FileText },
+    { id: "secteur_iccs", label: "Analyse Sectorielle", icon: Layers },
     {
       id: "news",
       label: "Actualités & Veille",
