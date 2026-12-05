@@ -5,7 +5,6 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { InteractiveMap } from "./components/InteractiveMap";
 import { ActeursPage } from "./pages/ActeursPage";
 import { AnalyseSecPage } from "./pages/AnalyseSecPage";
-//import { DataCollectionPage } from "./pages/DataCollectionPage";
 // import { DataImportPage } from "./pages/DataImportPage";
 // import { ReportsPage } from "./pages/ReportsPage";
 // import { NewsPage } from "./pages/NewsPage";
@@ -79,8 +78,7 @@ const AppContent: React.FC = () => {
         )}
         {activeTab === "acteurs" && <ActeursPage />}
         {activeTab === "secteur_iccs" && <AnalyseSecPage />}
-        {/* {activeTab === "collect" && <DataCollectionPage />}
-        {activeTab === "import" && <DataImportPage />}
+        {/* {activeTab === "import" && <DataImportPage />}
         {activeTab === "reports" && <ReportsPage />}
         {activeTab === "news" && <NewsPage />}
         {activeTab === "ai-assistant" && <AiAssistantPage />}

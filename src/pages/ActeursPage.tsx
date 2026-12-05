@@ -2,6 +2,7 @@ import React, { useState, useMemo } from "react";
 import { useApp } from "../context/AppContext";
 
 import { exportActeursToCSV, exportActeursToExcel } from "../lib/exportUtils";
+import { AjouterA } from "../components/AjouterA";
 import {
   canonicalizeIccValue,
   extractCreationYear,
@@ -111,7 +112,6 @@ export const ActeursPage: React.FC = () => {
     filteredActeurs,
     deleteActeur,
     setSelectedActeurForDetail,
-    setActiveTab,
     loading,
     acteurLoadError,
     refreshData,
@@ -143,6 +143,7 @@ export const ActeursPage: React.FC = () => {
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
+  const [isAddActorOpen, setIsAddActorOpen] = useState(false);
   const pageSize = 12;
 
   const updateFilter = (
@@ -323,7 +324,8 @@ export const ActeursPage: React.FC = () => {
             Excel (.xlsx)
           </button>
           <button
-            onClick={() => setActiveTab("collect")}
+            type="button"
+            onClick={() => setIsAddActorOpen(true)}
             className="px-4 py-2 bg-primary hover:bg-accent3 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md"
           >
             <Plus className="w-4 h-4" />
@@ -616,6 +618,7 @@ export const ActeursPage: React.FC = () => {
           </div>
         </div>
       )}
+      {isAddActorOpen && <AjouterA onClose={() => setIsAddActorOpen(false)} />}
     </div>
   );
 };

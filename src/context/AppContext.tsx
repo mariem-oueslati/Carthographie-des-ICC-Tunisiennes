@@ -131,7 +131,6 @@ export type NavTab =
   | "dashboard"
   | "map"
   | "acteurs"
-  | "collect"
   | "import"
   | "sources"
   | "secteur_iccs"
@@ -171,6 +170,9 @@ interface AppContextType {
     acteurData: HostedIccActeurUpdates,
     authorName?: string,
   ) => Promise<HostedIccActeur>;
+  createActeurs: (
+    acteursData: HostedIccActeurUpdates[],
+  ) => Promise<HostedIccActeur[]>;
   updateActeur: (
     id: string | number,
     updates: HostedIccActeurUpdates,
@@ -480,6 +482,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
     return createdActeur;
   };
 
+  const createActeurs = async (
+    acteursData: HostedIccActeurUpdates[],
+  ): Promise<HostedIccActeur[]> => {
+    if (!centralSyncStatus.isConnected) {
+      throw new Error(
+        "Connectez-vous à Supabase avant d'importer des acteurs ICC.",
+      );
+    }
+    if (acteursData.length === 0) return [];
+
+    const records = acteursData.map(prepareHostedActeur);
+    const createdActeurs = await iccService.createActeurs(records);
+    await refreshData({ silent: true });
+    return createdActeurs;
+  };
+
   const updateActeur = async (
     id: string | number,
     updates: HostedIccActeurUpdates,
@@ -674,6 +692,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
         migrateLocalToCentral,
         refreshData,
         createActeur,
+        createActeurs,
         updateActeur,
         deleteActeur,
         setValidationStatus,

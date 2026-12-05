@@ -307,6 +307,12 @@ export const iccService = {
     return crudService.create<HostedIccActeur>("icc", acteur);
   },
 
+  async createActeurs(
+    acteurs: Omit<HostedIccActeur, "id">[],
+  ): Promise<HostedIccActeur[]> {
+    return crudService.createMany<HostedIccActeur>("icc", acteurs);
+  },
+
   async updateActeur(
     id: string | number,
     updates: Partial<Omit<HostedIccActeur, "id">>,
