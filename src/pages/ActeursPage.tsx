@@ -47,8 +47,6 @@ const acteurColumns = [
   { key: "cible", label: "Cible" },
   { key: "perimetre_marche", label: "Périmètre de Marché" },
   { key: "adresse", label: "Adresse" },
-  { key: "email", label: "Email" },
-  { key: "sources", label: "Sources" },
 ] as const;
 
 type ActeurColumn = (typeof acteurColumns)[number]["key"];
@@ -455,7 +453,6 @@ export const ActeursPage: React.FC = () => {
                       {acteurColumns.map(({ key }) => {
                         const value = acteur[key];
                         const sourceEstUnLien =
-                          key === "sources" &&
                           typeof value === "string" &&
                           /^https?:\/\//i.test(value);
 
@@ -465,29 +462,10 @@ export const ActeursPage: React.FC = () => {
                             className="max-w-72 px-4 py-3.5 text-slate-300"
                             title={value || undefined}
                             onClick={(event) => {
-                              if (key === "sources" || key === "email") {
-                                event.stopPropagation();
-                              }
+                              event.stopPropagation();
                             }}
                           >
-                            {sourceEstUnLien ? (
-                              <a
-                                href={value}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex max-w-72 items-center gap-1 truncate text-accent hover:underline"
-                              >
-                                {/* <ExternalLink className="h-3 w-3 shrink-0" /> */}
-                                <span className="truncate">{value}</span>
-                              </a>
-                            ) : key === "email" && value ? (
-                              <a
-                                href={`mailto:${value}`}
-                                className="truncate text-primary hover:underline"
-                              >
-                                {value}
-                              </a>
-                            ) : key === "secteur_icc" && value ? (
+                            {key === "secteur_icc" && value ? (
                               <div className="flex max-w-72 flex-wrap gap-1">
                                 {splitIccValues(value).map((secteur, index) => {
                                   const couleur = getSecteurCouleur(secteur);
