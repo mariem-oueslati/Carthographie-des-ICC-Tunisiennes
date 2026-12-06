@@ -19,7 +19,7 @@ export const Footer = ({ onHome }: FooterProps) => (
         <img src="/logowao.png" alt="Logo WAO" />
         <span>
           <strong>WIDE ANGLE</strong>
-          <b>OBSERVATORY</b>
+          <div className="font-bold text-secondary py-0.5">OBSERVATORY</div>
         </span>
       </a>
       <p>Observatoire des Industries Culturelles & Créatives Tunisiennes</p>
