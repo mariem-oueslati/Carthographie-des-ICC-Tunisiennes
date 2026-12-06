@@ -25,8 +25,8 @@ export const OppCard = ({
   const preview = opp.article?.replace(/\s+/g, " ").trim();
 
   return (
-    <article className="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden hover:border-slate-500 transition-colors">
-      <div className="relative h-48 bg-slate-950 p-2">
+    <article className="w-full max-w-sm overflow-hidden rounded-2xl border border-slate-700 bg-slate-800/80 transition-colors hover:border-slate-500">
+      <div className="relative h-40 bg-slate-950 p-2">
         <div className="h-full overflow-hidden rounded-xl border border-slate-600 bg-slate-900">
           {opp.cover ? (
             <img

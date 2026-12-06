@@ -95,9 +95,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           <div className="wao-hero-grid" />
           <div className="wao-hero-glow" />
           <div className="wao-hero-content">
-            <div className="wao-eyebrow">
-              <span /> OBSERVER · COMPRENDRE · CONNECTER
-            </div>
             <h1>
               Le panorama des <em>industries culturelles</em> et créatives
               tunisiennes.
@@ -121,10 +118,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 Découvrir WAO <ChevronDown size={16} />
               </button>
             </div>
-            <div className="wao-hero-note">
-              <span className="wao-live-dot" />
-              <span>Un observatoire dédié aux ICC en Tunisie</span>
-            </div>
+            <div className="wao-hero-note"></div>
           </div>
 
           <div
@@ -160,18 +154,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 <small>Acteurs & secteurs</small>
               </span>
             </div>
-            <div className="wao-visual-caption">
-              TUNISIA · CREATIVE ECOSYSTEM
-            </div>
           </div>
-          <button
-            className="wao-scroll-cue"
-            onClick={() => scrollTo("apropos")}
-            aria-label="Défiler vers le bas"
-          >
-            <span>FAIRE DÉFILER</span>
-            <ChevronDown size={15} />
-          </button>
         </section>
 
         <section className="wao-intro" id="apropos">
@@ -240,22 +223,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           <div className="wao-feature-grid">
             {features.map(
               ({ icon: Icon, number, title, description, tag, tab }) => (
-              <article className="wao-feature-card" key={number}>
-                <div className="wao-feature-top">
-                  <span>{number}</span>
-                  <Icon size={23} />
-                </div>
-                <h3>{title}</h3>
-                <p>{description}</p>
-                <button
-                  type="button"
-                  className="wao-feature-bottom"
-                  onClick={() => onNavigate(tab)}
-                >
-                  <span>{tag}</span>
-                  <ArrowUpRight size={17} />
-                </button>
-              </article>
+                <article className="wao-feature-card" key={number}>
+                  <div className="wao-feature-top">
+                    <span>{number}</span>
+                    <Icon size={23} />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                  <button
+                    type="button"
+                    className="wao-feature-bottom"
+                    onClick={() => onNavigate(tab)}
+                  >
+                    <span>{tag}</span>
+                    <ArrowUpRight size={17} />
+                  </button>
+                </article>
               ),
             )}
           </div>

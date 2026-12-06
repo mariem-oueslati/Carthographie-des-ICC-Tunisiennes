@@ -189,15 +189,6 @@ export const Navigation: React.FC = () => {
               })}
             </nav>
           </div>
-
-          {/* SIDEBAR FOOTER */}
-          <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-400 space-y-2">
-            <div>WAO - Wide Angle Observatory</div>
-            <div className="text-[10px] ">
-              Ce projet est mené par les étudiants de la 4ème cohorte du Master
-              Professionnel MEMICC de l'ESSECT
-            </div>
-          </div>
         </aside>
       </div>
     </>
