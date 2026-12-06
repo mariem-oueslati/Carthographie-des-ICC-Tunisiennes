@@ -265,8 +265,8 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
             {/* Name and acronym */}
             <div className="space-y-1 min-w-0">
               <h2 className="text-xl sm:text-2xl font-bold text-white">
-                {acteur.nom_officiel} (
-                {acteur.accronyme && <span>{acteur.accronyme}</span>})
+                {acteur.nom_officiel}
+                {acteur.accronyme && <span> ({acteur.accronyme})</span>}
               </h2>
             </div>
 
