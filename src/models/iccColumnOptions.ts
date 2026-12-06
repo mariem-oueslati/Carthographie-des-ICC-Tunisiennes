@@ -195,7 +195,7 @@ export const couleurSecteurICC: Record<string, string> = {
   Artisanat: "#b88728",
   "Arts numériques": "#7658d6",
   "Arts du Spectacle": "#c04478",
-  "Beaux Arts": "#3e9b88",
+  "Beaux-arts": "#3e9b88",
   "Cinéma et Audiovisuel": "#910033",
   Communication: "#327f8b",
   "Danse et Art Vivant": "#554aa5",

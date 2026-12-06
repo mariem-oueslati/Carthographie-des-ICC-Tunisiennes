@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useApp } from "../context/AppContext";
+import { getSecteurCouleur, splitIccValues } from "../models/iccColumnOptions";
 import type { icc } from "../models/types";
 
 import {
@@ -35,8 +36,7 @@ type EditableField =
   | "adresse"
   | "sources"
   | "latitude"
-  | "longitude"
-  | "geo_precision";
+  | "longitude";
 
 interface FieldProps {
   label: string;
@@ -110,6 +110,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const secteurs = splitIccValues(acteur.secteur_icc);
 
   const updateField = <K extends keyof icc>(field: K, value: icc[K]) => {
     setEditForm((previous) => ({
@@ -126,6 +127,19 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
       ...previous,
       [field]: value,
     }));
+  };
+
+  const handleStartEditing = () => {
+    setEditForm({ ...acteur });
+    setIsEditing(true);
+    setShowDeleteConfirm(false);
+    setErrorMessage("");
+  };
+
+  const handleCancelEditing = () => {
+    setEditForm({ ...acteur });
+    setIsEditing(false);
+    setErrorMessage("");
   };
 
   const handleSaveEdit = async () => {
@@ -219,65 +233,99 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
       <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
         <div className="p-5 border-b border-slate-800 bg-slate-950/60 flex items-start justify-between gap-4">
-          <div className="flex-1 min-w-0 space-y-2">
+          {/* Official name, acronym and actions */}
+          <div className="flex-1 min-w-0 flex flex-col gap-3">
+            {/* Sector */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary border border-primary/30">
-                {formatValue(acteur.secteur_icc)}
-              </span>
+              {secteurs.length > 0 ? (
+                secteurs.map((secteur) => {
+                  const color = getSecteurCouleur(secteur);
 
-              {acteur.geo_precision && (
-                <span className="rounded-full border border-secondary/30 bg-secondary/10 px-2.5 py-1 text-xs font-semibold text-secondary">
-                  {acteur.geo_precision}
+                  return (
+                    <span
+                      key={secteur}
+                      className="rounded-full border px-2.5 py-1 text-xs font-semibold"
+                      style={{
+                        backgroundColor: `${color}20`,
+                        borderColor: color,
+                        color,
+                      }}
+                    >
+                      {secteur}
+                    </span>
+                  );
+                })
+              ) : (
+                <span className="rounded-full border border-slate-500 px-2.5 py-1 text-xs font-semibold text-slate-500">
+                  Non renseigné
                 </span>
               )}
             </div>
 
-            <h2 className="text-xl sm:text-2xl font-bold text-white">
-              {acteur.nom_officiel}
-            </h2>
+            {/* Name and acronym */}
+            <div className="space-y-1 min-w-0">
+              <h2 className="text-xl sm:text-2xl font-bold text-white">
+                {acteur.nom_officiel} (
+                {acteur.accronyme && <span>{acteur.accronyme}</span>})
+              </h2>
+            </div>
 
-            {acteur.accronyme && (
-              <p className="text-sm text-slate-400">
-                Acronyme : {acteur.accronyme}
-              </p>
-            )}
+            {/* Actions */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {isEditing ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleCancelEditing}
+                    className="rounded-lg border border-primary px-3 py-1.5 text-xs text-primary hover:bg-primary/90 hover:text-white! disabled:opacity-50"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleSaveEdit()}
+                    disabled={saving}
+                    className="flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent/90 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    {saving ? "Sauvegarde..." : "Sauvegarder"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={handleStartEditing}
+                    className="flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                  >
+                    <Edit className="h-3.5 w-3.5" />
+                    Modifier
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-950/40 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Supprimer
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
+          {/* Close button */}
           <button
             type="button"
+            aria-label="Fermer la fiche acteur"
+            disabled={saving}
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="shrink-0 rounded-lg p-2 text-rose-500 hover:bg-rose-600 hover:text-white disabled:opacity-50"
           >
             <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Actions */}
-        <div className="p-3 border-b border-slate-800 flex flex-wrap items-center gap-2">
-          <div className="flex-1" />
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => {
-              if (isEditing) setEditForm({ ...acteur });
-              setIsEditing(!isEditing);
-              setErrorMessage("");
-            }}
-            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-lg text-xs flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Edit className="w-3.5 h-3.5" />
-            {isEditing ? "Annuler" : "Modifier"}
-          </button>
-
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() => setShowDeleteConfirm(true)}
-            className="px-3 py-1.5 text-rose-400 hover:bg-rose-950/40 rounded-lg text-xs flex items-center gap-1.5 disabled:opacity-50"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            Supprimer
           </button>
         </div>
 
@@ -501,39 +549,10 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
                     >
                       <option value="unknown">Inconnue</option>
                       <option value="exact_address">Adresse exacte</option>
-                      <option value="approximate_locality">
-                        Localité approximative
-                      </option>
                       <option value="not_found">Adresse non trouvée</option>
                     </select>
                   </label>
                 </div>
-              </div>
-
-              {/* Save actions */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => {
-                    setEditForm({ ...acteur });
-                    setIsEditing(false);
-                    setErrorMessage("");
-                  }}
-                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-xs disabled:opacity-50"
-                >
-                  Annuler
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleSaveEdit()}
-                  disabled={saving}
-                  className="px-5 py-2 bg-primary text-white rounded-lg text-xs font-bold flex items-center gap-2 disabled:opacity-50"
-                >
-                  <Save className="w-4 h-4" />
-                  {saving ? "Enregistrement..." : "Enregistrer"}
-                </button>
               </div>
             </>
           ) : (
@@ -637,14 +656,11 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
 
         {/* Footer */}
         <div className="p-4 border-t border-slate-800 bg-slate-950/80 flex items-center justify-between gap-3 text-xs text-slate-400">
-          <span>
-            WAO — Observatoire des Industries Culturelles et Créatives
-          </span>
-
           <button
             type="button"
+            disabled={saving}
             onClick={onClose}
-            className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg"
+            className="rounded-lg bg-primary px-4 py-1.5 text-white hover:bg-primary/90 disabled:opacity-50"
           >
             Fermer
           </button>
