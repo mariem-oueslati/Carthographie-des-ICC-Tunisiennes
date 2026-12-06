@@ -12,6 +12,7 @@ import {
   ICC_COLUMN_OPTIONS,
 } from "../models/iccColumnOptions";
 import {
+  FullscreenControl,
   LngLatBounds,
   Map as MapLibreMap,
   Marker,
@@ -24,7 +25,8 @@ import mapLibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import {
   AlertTriangle,
   ChevronDown,
-  ChevronUp,
+  Layers,
+  MapPinOff,
   RefreshCw,
   Search,
   X,
@@ -40,6 +42,8 @@ interface InteractiveMapProps {
   onSelectActeur: (acteur: HostedIccActeur) => void;
 }
 
+type LegendTab = "secteurs" | "types";
+
 const TUNISIA_BOUNDS: LngLatBoundsLike = [
   [7.0, 30.0],
   [12.0, 37.6],
@@ -49,6 +53,8 @@ const MAP_MAX_BOUNDS: LngLatBoundsLike = [
   [3.0, 26.0],
   [16.0, 42.0],
 ];
+
+const FALLBACK_COLOR = "#64748b";
 
 const normalize = (value: string | null | undefined) =>
   (value ?? "")
@@ -85,11 +91,18 @@ const getActeurCoordinates = (acteur: HostedIccActeur) => {
 const hasLocation = (acteur: HostedIccActeur) =>
   getActeurCoordinates(acteur) !== null;
 
+const controlClass =
+  "rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-200 transition-colors hover:border-slate-500 focus:border-primary focus:outline-none";
+
+const focusRing =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   acteurs,
   onSelectActeur,
 }) => {
   const { isMenuOpen } = useApp();
+  const mapWrapperRef = useRef<HTMLDivElement>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
@@ -99,6 +112,8 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const [selectedActeurType, setSelectedActeurType] = useState("all");
   const [showMissingCoordsList, setShowMissingCoordsList] = useState(false);
   const [legendOpen, setLegendOpen] = useState(true);
+  const [legendTab, setLegendTab] = useState<LegendTab>("secteurs");
+  const [mapReady, setMapReady] = useState(false);
 
   const secteurs: readonly string[] = ICC_COLUMN_OPTIONS.secteur_icc;
   const typesActeur: readonly string[] = ICC_COLUMN_OPTIONS.type_acteur;
@@ -116,6 +131,30 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     () => acteurs.filter((acteur) => !hasLocation(acteur)),
     [acteurs],
   );
+
+  // Number of mapped actors per sector / type, shown in the legend
+  const sectorCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    acteursAvecCoordonnees.forEach((acteur) => {
+      getCanonicalIccValues(
+        acteur.secteur_icc,
+        ICC_COLUMN_OPTIONS.secteur_icc,
+        true,
+      ).forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
+    });
+    return counts;
+  }, [acteursAvecCoordonnees]);
+
+  const typeCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    acteursAvecCoordonnees.forEach((acteur) => {
+      getCanonicalIccValues(
+        acteur.type_acteur,
+        ICC_COLUMN_OPTIONS.type_acteur,
+      ).forEach((value) => counts.set(value, (counts.get(value) ?? 0) + 1));
+    });
+    return counts;
+  }, [acteursAvecCoordonnees]);
 
   const matchesFilters = useCallback(
     (acteur: HostedIccActeur) => {
@@ -179,11 +218,18 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     });
 
     mapInstanceRef.current = map;
-    map.addControl(new NavigationControl(), "top-left");
+    map.addControl(new NavigationControl({ showCompass: false }), "top-left");
+    map.addControl(
+      new FullscreenControl({
+        container: mapWrapperRef.current ?? undefined,
+      }),
+      "top-left",
+    );
 
     map.once("load", () => {
       map.resize();
       map.fitBounds(TUNISIA_BOUNDS, { padding: 32, maxZoom: 7 });
+      setMapReady(true);
     });
 
     return () => {
@@ -240,10 +286,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       const sectorColor = secteurActeur
         ? getSecteurCouleur(secteurActeur)
-        : "#64748b";
+        : FALLBACK_COLOR;
       const typeColor = typeActeur
         ? getTypeActeurCouleur(typeActeur)
-        : "#64748b";
+        : FALLBACK_COLOR;
 
       // Fill = ICC sector, border = actor type
       const markerElement = document.createElement("div");
@@ -316,19 +362,37 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
     });
   };
 
+  const legendItems =
+    legendTab === "secteurs"
+      ? {
+          values: secteurs,
+          counts: sectorCounts,
+          selected: selectedSector,
+          select: setSelectedSector,
+        }
+      : {
+          values: typesActeur,
+          counts: typeCounts,
+          selected: selectedActeurType,
+          select: setSelectedActeurType,
+        };
+
   return (
-    <div className="flex h-[calc(100vh-4rem)] min-h-120 flex-col overflow-hidden bg-slate-900">
+    <section
+      aria-label="Cartographie des acteurs ICC"
+      className="mx-auto my-5 flex h-[min(68vh,44rem)] min-h-96 w-[calc(100%-2rem)] max-w-375 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-xl shadow-black/20"
+    >
       {/* Filter bar */}
-      <div className="z-20 flex shrink-0 flex-wrap items-center gap-3 border-b border-slate-700/80 bg-slate-800/90 px-4 py-3">
+      <div className="z-20 flex shrink-0 flex-wrap items-center gap-2.5 border-b border-slate-700/80 bg-slate-800/90 px-4 py-3">
         <div className="relative min-w-48 flex-1">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="search"
             aria-label="Rechercher sur la carte"
-            placeholder="Rechercher un acteur..."
+            placeholder="Rechercher un acteur, une adresse…"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-400 focus:border-primary focus:outline-none"
+            className="w-full rounded-lg border border-slate-700 bg-slate-900 py-2 pl-9 pr-3 text-xs text-slate-100 placeholder-slate-500 transition-colors hover:border-slate-500 focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -336,9 +400,9 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           aria-label="Filtrer par secteur ICC"
           value={selectedSector}
           onChange={(event) => setSelectedSector(event.target.value)}
-          className="max-w-56 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-200"
+          className={`max-w-56 ${controlClass}`}
         >
-          <option value="all">Tous les secteurs ICC</option>
+          <option value="all">Tous les secteurs</option>
           {secteurs.map((secteur) => (
             <option key={secteur} value={secteur}>
               {secteur}
@@ -350,7 +414,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           aria-label="Filtrer par type d'acteur"
           value={selectedActeurType}
           onChange={(event) => setSelectedActeurType(event.target.value)}
-          className="max-w-64 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-slate-200"
+          className={`max-w-64 ${controlClass}`}
         >
           <option value="all">Tous les types d'acteur</option>
           {typesActeur.map((typeActeur) => (
@@ -360,99 +424,190 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           ))}
         </select>
 
-        <div className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-300">
-          <span className="font-bold text-primary">
-            {acteursVisibles.length}
-          </span>
-          <span>sur la carte</span>
-        </div>
-
-        {acteursManquantsVisibles.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setShowMissingCoordsList((visible) => !visible)}
-            className="flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-slate-900/80 px-3 py-2 text-xs text-amber-400 hover:border-amber-500/60"
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            {acteursManquantsVisibles.length} sans coordonnées
-          </button>
-        )}
-
         {hasActiveFilters && (
           <button
             type="button"
             onClick={resetFilters}
-            className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-slate-400 hover:text-white"
+            className={`flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs text-slate-400 hover:text-white ${focusRing}`}
           >
             <RefreshCw className="h-3 w-3" />
             Réinitialiser
           </button>
         )}
+
+        <div className="ml-auto flex items-center gap-2">
+          <p
+            aria-live="polite"
+            className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs text-slate-300"
+          >
+            <span className="font-bold tabular-nums text-primary">
+              {acteursVisibles.length}
+            </span>{" "}
+            sur la carte
+          </p>
+
+          {acteursManquantsVisibles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowMissingCoordsList((visible) => !visible)}
+              aria-expanded={showMissingCoordsList}
+              className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs transition-colors ${focusRing} ${
+                showMissingCoordsList
+                  ? "border-amber-500/60 bg-amber-500/10 text-amber-300"
+                  : "border-amber-500/30 bg-slate-900/80 text-amber-400 hover:border-amber-500/60"
+              }`}
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {acteursManquantsVisibles.length} sans coordonnées
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      <div ref={mapWrapperRef} className="relative min-h-0 flex-1">
         <div ref={mapContainerRef} className="h-full w-full" />
 
-        {/* Single compact, collapsible legend (bottom-left) */}
+        {!mapReady && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900 text-sm text-slate-400">
+            Chargement de la carte…
+          </div>
+        )}
+
+        {/* No result for the current filters */}
+        {mapReady && hasActiveFilters && acteursVisibles.length === 0 && (
+          <div
+            role="status"
+            className="absolute left-1/2 top-4 z-10 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-slate-600 bg-slate-950/95 px-4 py-2.5 text-xs text-slate-200 shadow-xl backdrop-blur-sm"
+          >
+            <MapPinOff className="h-4 w-4 shrink-0 text-slate-400" />
+            Aucun acteur localisé ne correspond à ces filtres.
+            <button
+              type="button"
+              onClick={resetFilters}
+              className={`font-semibold text-primary hover:underline ${focusRing}`}
+            >
+              Réinitialiser
+            </button>
+          </div>
+        )}
+
+        {/* Legend (bottom-left): also works as a filter */}
         {!isMenuOpen && (
-          <div className="absolute bottom-6 left-3 z-10 w-64 max-w-[calc(100%-1.5rem)] overflow-hidden rounded-xl border border-slate-600/80 bg-slate-950/90 shadow-xl backdrop-blur-sm sm:w-72">
+          <div className="absolute bottom-6 left-3 z-10 flex max-h-[calc(100%-9rem)] w-72 max-w-[calc(100%-1.5rem)] flex-col overflow-hidden rounded-xl border border-slate-600/80 bg-slate-950/90 shadow-xl backdrop-blur-sm">
             <button
               type="button"
               onClick={() => setLegendOpen((open) => !open)}
               aria-expanded={legendOpen}
-              className="flex w-full items-center justify-between px-3 py-2 text-xs font-bold uppercase tracking-wider text-primary hover:bg-slate-800/60"
+              className={`flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold text-white hover:bg-slate-800/60 ${focusRing}`}
             >
-              Légende
-              {legendOpen ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronUp className="h-4 w-4" />
-              )}
+              <Layers className="h-4 w-4 text-primary" />
+              <span className="flex-1 text-primary">Légende</span>
+              <ChevronDown
+                className={`h-4 w-4 text-slate-400 transition-transform ${
+                  legendOpen ? "" : "rotate-180"
+                }`}
+              />
             </button>
 
             {legendOpen && (
-              <div className="max-h-[45vh] space-y-4 overflow-y-auto border-t border-slate-700 p-3">
-                <section>
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Secteurs ICC (remplissage)
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {secteurs.map((secteur) => (
-                      <li key={secteur} className="flex items-center gap-2">
-                        <span
-                          className="h-3 w-3 shrink-0 rounded-full border border-white/30"
-                          style={{
-                            backgroundColor: getSecteurCouleur(secteur),
-                          }}
-                        />
-                        <span className="text-xs leading-tight text-slate-200">
-                          {secteur.trim()}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
+              <div className="flex min-h-0 flex-1 flex-col border-t border-slate-700">
+                {/* How to read a marker */}
+                <div className="flex items-center gap-3 px-3 py-2.5 text-xs text-slate-400">
+                  <span
+                    aria-hidden="true"
+                    className="h-5 w-5 shrink-0 rounded-full border-[3px] border-slate-300 bg-slate-500"
+                  />
+                  <span className="leading-snug">
+                    Le cœur indique le secteur, le contour le type d'acteur.
+                  </span>
+                </div>
 
-                <section>
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    Types d'acteurs (contour)
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {typesActeur.map((typeActeur) => (
-                      <li key={typeActeur} className="flex items-center gap-2">
-                        <span
-                          className="h-3 w-3 shrink-0 rounded-full border-[3px] bg-transparent"
-                          style={{
-                            borderColor: getTypeActeurCouleur(typeActeur),
-                          }}
-                        />
-                        <span className="text-xs leading-tight text-slate-200">
-                          {typeActeur.trim()}
-                        </span>
+                <div
+                  role="tablist"
+                  aria-label="Type de légende"
+                  className="mx-3 flex gap-2 rounded-lg bg-slate-900 p-0.5 text-xs"
+                >
+                  {(
+                    [
+                      ["secteurs", "Secteurs"],
+                      ["types", "Types d'acteurs"],
+                    ] as const
+                  ).map(([tab, label]) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      role="tab"
+                      aria-selected={legendTab === tab}
+                      onClick={() => setLegendTab(tab)}
+                      className={`flex-1 rounded-md px-0.5 py-1.5 font-medium transition-colors ${focusRing} ${
+                        legendTab === tab
+                          ? "bg-secondary text-white"
+                          : "text-secondary hover:text-secondary/80 hover:bg-secondary/10"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                <ul
+                  role="tabpanel"
+                  className="mt-2 min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2"
+                >
+                  {legendItems.values.map((value) => {
+                    const count = legendItems.counts.get(value) ?? 0;
+                    const active = legendItems.selected === value;
+                    const color =
+                      legendTab === "secteurs"
+                        ? getSecteurCouleur(value)
+                        : getTypeActeurCouleur(value);
+
+                    return (
+                      <li key={value}>
+                        <button
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            legendItems.select(active ? "all" : value)
+                          }
+                          className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors ${focusRing} ${
+                            active
+                              ? "bg-slate-800 ring-1 ring-slate-600"
+                              : "hover:bg-slate-800/70"
+                          }`}
+                        >
+                          {legendTab === "secteurs" ? (
+                            <span
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/30"
+                              style={{ backgroundColor: color }}
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="h-3.5 w-3.5 shrink-0 rounded-full border-[3px] bg-transparent"
+                              style={{ borderColor: color }}
+                            />
+                          )}
+                          <span
+                            className={`min-w-0 flex-1 text-xs leading-tight ${
+                              count === 0
+                                ? "text-slate-500"
+                                : active
+                                  ? "font-semibold text-white"
+                                  : "text-slate-200"
+                            }`}
+                          >
+                            {value.trim()}
+                          </span>
+                          <span className="text-[11px] tabular-nums text-slate-500">
+                            {count}
+                          </span>
+                        </button>
                       </li>
-                    ))}
-                  </ul>
-                </section>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </div>
@@ -471,7 +626,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   type="button"
                   onClick={() => setShowMissingCoordsList(false)}
                   aria-label="Fermer"
-                  className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  className={`rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white ${focusRing}`}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -494,6 +649,6 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             </div>
           )}
       </div>
-    </div>
+    </section>
   );
 };

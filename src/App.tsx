@@ -7,14 +7,17 @@ import { ActeursPage } from "./pages/ActeursPage";
 import { AnalyseSecPage } from "./pages/AnalyseSecPage";
 // import { DataImportPage } from "./pages/DataImportPage";
 // import { ReportsPage } from "./pages/ReportsPage";
-// import { NewsPage } from "./pages/NewsPage";
+import { OppsPage } from "./pages/OppsPage";
 // import { AiAssistantPage } from "./pages/AiAssistantPage";
 import { ActeurDetailModal } from "./components/ActeurDetailModal";
+import { LandingPage } from "./components/LandingPage";
+import { Footer } from "./components/Footer";
 import { Loader2 } from "lucide-react";
 
 const AppContent: React.FC = () => {
   const {
     activeTab,
+    setActiveTab,
     filteredActeurs,
     selectedActeurForDetail,
     setSelectedActeurForDetail,
@@ -69,6 +72,7 @@ const AppContent: React.FC = () => {
             </button>
           </div>
         )}
+        {activeTab === "home" && <LandingPage onNavigate={setActiveTab} />}
         {activeTab === "dashboard" && <DashboardPage />}
         {activeTab === "map" && (
           <InteractiveMap
@@ -78,12 +82,15 @@ const AppContent: React.FC = () => {
         )}
         {activeTab === "acteurs" && <ActeursPage />}
         {activeTab === "secteur_iccs" && <AnalyseSecPage />}
+        {activeTab === "news" && <OppsPage />}
         {/* {activeTab === "import" && <DataImportPage />}
         {activeTab === "reports" && <ReportsPage />}
-        {activeTab === "news" && <NewsPage />}
+
         {activeTab === "ai-assistant" && <AiAssistantPage />}
         */}
       </main>
+
+      <Footer onHome={() => setActiveTab("home")} />
 
       {/*Modal Profile / Editor */}
       {selectedActeurForDetail && (

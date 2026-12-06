@@ -5,12 +5,13 @@ import {
   LayoutDashboard,
   Map,
   Building2,
-  PlusCircle,
-  FileSpreadsheet,
+  Home,
+  // PlusCircle,
+  // FileSpreadsheet,
   Layers,
-  FileText,
+  // FileText,
   Bell,
-  Bot,
+  // Bot,
   Menu,
   X,
 } from "lucide-react";
@@ -26,6 +27,7 @@ interface NavItem {
 export const Navigation: React.FC = () => {
   const { activeTab, setActiveTab, isMenuOpen, setIsMenuOpen } = useApp();
   const navItems: NavItem[] = [
+    { id: "home", label: "Accueil", icon: Home },
     { id: "dashboard", label: "Tableau de bord", icon: LayoutDashboard },
     {
       id: "map",
@@ -40,14 +42,14 @@ export const Navigation: React.FC = () => {
     { id: "secteur_iccs", label: "Analyse Sectorielle", icon: Layers },
     {
       id: "news",
-      label: "Actualités & Veille",
+      label: "Opportunités",
       icon: Bell,
     },
-    {
-      id: "ai-assistant",
-      label: "Assistant IA",
-      icon: Bot,
-    },
+    // {
+    //   id: "ai-assistant",
+    //   label: "Assistant IA",
+    //   icon: Bot,
+    // },
   ];
 
   return (
@@ -67,7 +69,7 @@ export const Navigation: React.FC = () => {
 
           {/* Logo */}
           <button
-            onClick={() => setActiveTab("dashboard")}
+            onClick={() => setActiveTab("home")}
             className="flex items-center gap-2.5 shrink-0 text-left"
           >
             <img

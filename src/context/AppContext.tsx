@@ -128,6 +128,7 @@ const createBackendHealth = (
 });
 
 export type NavTab =
+  | "home"
   | "dashboard"
   | "map"
   | "acteurs"
@@ -234,7 +235,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({
   >("all");
   const qualityIssues: QualityIssue[] = [];
   const duplicateCandidates: DuplicateCandidatePair[] = [];
-  const [activeTab, setActiveTab] = useState<NavTab>("dashboard");
+  const [activeTab, setActiveTab] = useState<NavTab>("home");
   const [selectedActeurForDetail, setSelectedActeurForDetail] =
     useState<HostedIccActeur | null>(null);
   const [backendHealth, setBackendHealth] =

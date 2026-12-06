@@ -230,10 +230,6 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
                   {acteur.geo_precision}
                 </span>
               )}
-
-              <span className="text-[11px] text-slate-500 font-mono">
-                ID : {acteur.id}
-              </span>
             </div>
 
             <h2 className="text-xl sm:text-2xl font-bold text-white">
