@@ -129,9 +129,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <div className="wao-orbit orbit-two" />
             <div className="wao-orbit orbit-three" />
             <div className="wao-visual-center">
-              <img src="/logowao.png" alt="" />
-              <span>WAO</span>
-              <small>WIDE ANGLE OBSERVATORY</small>
+              <img src="/logowaowhite.png" alt="" />
             </div>
             <div className="wao-float-card card-top">
               <Globe2 size={17} />
