@@ -57,7 +57,7 @@ const AppContent: React.FC = () => {
         {acteurLoadError && (
           <div
             role="alert"
-            className="mx-4 mt-4 rounded-lg border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900 sm:mx-6"
+            className="mx-4 mt-4 rounded-lg border border-primary bg-primary p-4 text-sm text-primary sm:mx-6"
           >
             <p className="font-semibold">
               Impossible de charger les acteurs depuis Supabase.

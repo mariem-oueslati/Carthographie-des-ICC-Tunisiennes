@@ -386,7 +386,7 @@ export const AnalyseSecPage: React.FC = () => {
       {acteurLoadError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary bg-primary p-4 text-sm text-primary"
         >
           <span>
             Les données ICC n’ont pas pu être chargées : {acteurLoadError}
@@ -394,7 +394,7 @@ export const AnalyseSecPage: React.FC = () => {
           <button
             type="button"
             onClick={() => void refreshData()}
-            className="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 py-2 font-semibold hover:bg-rose-100"
+            className="inline-flex items-center gap-2 rounded-lg border border-primary bg-white px-3 py-2 font-semibold hover:bg-primary"
           >
             <RefreshCw className="h-4 w-4" />
             Réessayer

@@ -298,7 +298,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={handleStartEditing}
-                    className="flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg border border-secondary bg-white px-3 py-1.5 text-xs text-secondary hover:bg-secondary hover:text-white disabled:opacity-50"
                   >
                     <Edit className="h-3.5 w-3.5" />
                     Modifier
@@ -307,7 +307,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
                     type="button"
                     disabled={saving}
                     onClick={() => setShowDeleteConfirm(true)}
-                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-950/40 disabled:opacity-50"
+                    className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-primary hover:bg-primary hover:text-white disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Supprimer
@@ -323,7 +323,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
             aria-label="Fermer la fiche acteur"
             disabled={saving}
             onClick={onClose}
-            className="shrink-0 rounded-lg p-2 text-rose-500 hover:bg-rose-600 hover:text-white disabled:opacity-50"
+            className="shrink-0 rounded-lg p-2 text-primary0 hover:bg-primary hover:text-white disabled:opacity-50"
           >
             <X className="w-5 h-5" />
           </button>
@@ -331,9 +331,9 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
 
         {/* Delete confirmation */}
         {showDeleteConfirm && (
-          <div className="p-4 bg-rose-950/40 border-b border-rose-500/30 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs text-rose-200">
-              <AlertTriangle className="w-4 h-4 text-rose-400" />
+          <div className="p-4 bg-primary/40 border-b border-primary0/30 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-zinc-50">
+              <AlertTriangle className="w-4 h-4 text-zinc-50" />
               Confirmer la suppression définitive de cet acteur ?
             </div>
 
@@ -342,7 +342,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
                 type="button"
                 disabled={saving}
                 onClick={() => void handleDelete()}
-                className="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs disabled:opacity-50"
+                className="px-3 py-1.5 bg-primary text-white rounded-lg text-xs disabled:opacity-50"
               >
                 {saving ? "Suppression..." : "Confirmer"}
               </button>
@@ -363,7 +363,7 @@ export const ActeurDetailModal: React.FC<ActeurDetailModalProps> = ({
         {errorMessage && (
           <div
             role="alert"
-            className="mx-5 mt-4 p-3 rounded-lg bg-rose-950/40 border border-rose-500/30 text-rose-200 text-xs"
+            className="mx-5 mt-4 p-3 rounded-lg bg-primary/40 border border-primary0/30 text-primary text-xs"
           >
             {errorMessage}
           </div>

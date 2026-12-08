@@ -60,12 +60,7 @@ export const OppsPage: React.FC = () => {
   );
 
   const selectCoverFile = (file: File | null) => {
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-      "image/gif",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
     if (file && !allowedTypes.includes(file.type)) {
       alert("Format non pris en charge. Choisissez une image.");
@@ -354,7 +349,7 @@ export const OppsPage: React.FC = () => {
       {loading ? (
         <p className="text-slate-400 text-sm">Chargement...</p>
       ) : loadError ? (
-        <div role="alert" className="text-sm text-rose-400">
+        <div role="alert" className="text-sm text-primary">
           <p>{loadError}</p>
           <button
             type="button"
@@ -467,7 +462,8 @@ export const OppsPage: React.FC = () => {
                     Contenu de l'opportunité
                   </h3>
                   <p className="mt-1 text-slate-500">
-                    Présentez l'offre, ses critères et les étapes de candidature.
+                    Présentez l'offre, ses critères et les étapes de
+                    candidature.
                   </p>
                 </div>
                 <textarea
@@ -571,9 +567,7 @@ export const OppsPage: React.FC = () => {
 
               <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
                 <div>
-                  <h3 className="text-sm font-bold text-white">
-                    Candidature
-                  </h3>
+                  <h3 className="text-sm font-bold text-white">Candidature</h3>
                   <p className="mt-1 text-slate-500">
                     Ajoutez un lien ou une adresse de contact.
                   </p>

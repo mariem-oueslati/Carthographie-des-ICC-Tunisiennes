@@ -139,10 +139,10 @@
 //             {profile && (
 //               <button
 //                 onClick={handleLockSession}
-//                 className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-rose-300 hover:text-rose-200 rounded text-[11px] font-semibold flex items-center gap-1 border border-rose-500/30 transition-colors"
+//                 className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-primary hover:text-primary rounded text-[11px] font-semibold flex items-center gap-1 border border-primary0/30 transition-colors"
 //                 title="Purger immédiatement les données financières confidentielles de la mémoire"
 //               >
-//                 <Lock className="w-3 h-3 text-rose-400" />
+//                 <Lock className="w-3 h-3 text-primary" />
 //                 <span>Verrouiller & Purger la mémoire</span>
 //               </button>
 //             )}
@@ -209,16 +209,16 @@
 //           </form>
 
 //           {error && (
-//             <div className="p-3 bg-rose-950/60 border border-rose-500/50 rounded-xl text-xs text-rose-200 text-left space-y-1">
-//               <div className="font-bold flex items-center gap-1.5 text-rose-300">
-//                 <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+//             <div className="p-3 bg-primary/60 border border-primary0/50 rounded-xl text-xs text-primary text-left space-y-1">
+//               <div className="font-bold flex items-center gap-1.5 text-primary">
+//                 <AlertTriangle className="w-4 h-4 text-primary shrink-0" />
 //                 <span>
 //                   {errorCode === "SHARED_KEY_AUTH_NOT_ALLOWED"
 //                     ? "Clé Partagée Interdite (Rejet 403)"
 //                     : "Accès Refusé"}
 //                 </span>
 //               </div>
-//               <p className="text-rose-200/90 leading-relaxed text-[11px]">
+//               <p className="text-primary/90 leading-relaxed text-[11px]">
 //                 {error}
 //               </p>
 //             </div>
@@ -471,7 +471,7 @@
 //                                         className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold ${
 //                                           isPositive
 //                                             ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
-//                                             : "bg-rose-950 text-rose-300 border border-rose-800"
+//                                             : "bg-primary text-primary border border-primary"
 //                                         }`}
 //                                       >
 //                                         {d.entryType}
@@ -484,7 +484,7 @@
 //                                       className={`py-1.5 px-2 text-right font-bold ${
 //                                         isPositive
 //                                           ? "text-accent"
-//                                           : "text-rose-400"
+//                                           : "text-primary"
 //                                       }`}
 //                                     >
 //                                       {isPositive ? "+" : "-"}

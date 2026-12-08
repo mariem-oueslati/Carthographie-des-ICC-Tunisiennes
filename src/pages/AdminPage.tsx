@@ -261,7 +261,7 @@
 //               centralSyncStatus.isConnected
 //                 ? "bg-accent shadow-sm shadow-accent"
 //                 : centralSyncStatus.isSupabaseConfigured
-//                   ? "bg-rose-400"
+//                   ? "bg-primary"
 //                   : "bg-slate-500"
 //             }`}
 //           />
@@ -401,7 +401,7 @@
 //                       Connecté ({centralSyncStatus.latencyMs}ms)
 //                     </span>
 //                   ) : centralSyncStatus.isSupabaseConfigured ? (
-//                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-400">
+//                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-primary">
 //                       <XCircle className="w-3.5 h-3.5" />
 //                       Erreur
 //                     </span>
@@ -536,16 +536,16 @@
 //             )}
 
 //             {backendHealth?.supabase?.status === "connection_error" && (
-//               <div className="p-4 bg-rose-950/40 border border-rose-500/40 rounded-xl text-xs space-y-2">
-//                 <div className="font-bold text-rose-300 flex items-center gap-2">
-//                   <ShieldAlert className="w-4 h-4 text-rose-400" />
+//               <div className="p-4 bg-primary/40 border border-primary0/40 rounded-xl text-xs space-y-2">
+//                 <div className="font-bold text-primary flex items-center gap-2">
+//                   <ShieldAlert className="w-4 h-4 text-primary" />
 //                   Incident de connexion à la base centrale
 //                 </div>
 //                 <div className="text-slate-300">
 //                   {backendHealth.supabase.message}
 //                 </div>
 //                 {backendHealth.supabase.errorDetails && (
-//                   <div className="bg-slate-950 p-2 rounded text-[11px] font-mono text-rose-300">
+//                   <div className="bg-slate-950 p-2 rounded text-[11px] font-mono text-primary">
 //                     {backendHealth.supabase.errorDetails}
 //                   </div>
 //                 )}
@@ -712,7 +712,7 @@
 //                     <span className="text-amber-400 font-bold">
 //                       {migrationReport.skippedDuplicates} doublons ignorés
 //                     </span>
-//                     <span className="text-rose-400 font-bold">
+//                     <span className="text-primary font-bold">
 //                       {migrationReport.rejectedErrors} rejets
 //                     </span>
 //                   </div>
@@ -738,7 +738,7 @@
 //                         </span>
 //                       )}
 //                       {item.status === "error" && (
-//                         <span className="text-rose-400 flex items-center gap-1">
+//                         <span className="text-primary flex items-center gap-1">
 //                           ✕ Erreur ({item.reason})
 //                         </span>
 //                       )}
@@ -982,7 +982,7 @@
 //                         <span
 //                           className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
 //                             issue.severity === "high"
-//                               ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+//                               ? "bg-primary0/20 text-primary border border-primary0/30"
 //                               : issue.severity === "medium"
 //                                 ? "bg-amber-500/20 text-amber-300 border border-amber-500/30"
 //                                 : "bg-slate-800 text-slate-300"
@@ -1161,7 +1161,7 @@
 //               <div className="flex items-center gap-2">
 //                 <button
 //                   onClick={handleResetToDemo}
-//                   className="px-3.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg font-bold text-xs"
+//                   className="px-3.5 py-1.5 bg-primary hover:bg-primary0 text-white rounded-lg font-bold text-xs"
 //                 >
 //                   Confirmer réinitialisation
 //                 </button>
@@ -1175,7 +1175,7 @@
 //             ) : (
 //               <button
 //                 onClick={() => setResetConfirm(true)}
-//                 className="px-4 py-2 bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 text-slate-300 border border-slate-700 hover:border-rose-500/40 rounded-xl font-semibold transition-colors flex items-center gap-2"
+//                 className="px-4 py-2 bg-slate-800 hover:bg-primary/60 hover:text-primary text-slate-300 border border-slate-700 hover:border-primary0/40 rounded-xl font-semibold transition-colors flex items-center gap-2"
 //               >
 //                 <RefreshCw className="w-3.5 h-3.5" />
 //                 Réinitialiser jeu Démo

@@ -424,10 +424,10 @@ const TextField: React.FC<TextFieldProps> = ({
       required={required}
       aria-invalid={Boolean(error)}
       aria-describedby={error ? `${id}-error` : undefined}
-      className={`${inputClass} ${error ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100" : ""}`}
+      className={`${inputClass} ${error ? "border-primary focus:border-primary0 focus:ring-primary" : ""}`}
     />
     {error && (
-      <p id={`${id}-error`} className="text-xs font-medium text-rose-700">
+      <p id={`${id}-error`} className="text-xs font-medium text-primary-700">
         {error}
       </p>
     )}
@@ -467,7 +467,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
       required={required}
       aria-invalid={Boolean(error)}
       aria-describedby={error ? `${id}-error` : undefined}
-      className={`${inputClass} ${error ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100" : ""}`}
+      className={`${inputClass} ${error ? "border-primary focus:border-primary0 focus:ring-primary" : ""}`}
     >
       <option value="">{placeholder}</option>
       {options.map((option) => (
@@ -477,7 +477,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
       ))}
     </select>
     {error && (
-      <p id={`${id}-error`} className="text-xs font-medium text-rose-700">
+      <p id={`${id}-error`} className="text-xs font-medium text-primary-700">
         {error}
       </p>
     )}
@@ -944,7 +944,7 @@ export const AjouterA: React.FC<AjouterAProps> = ({ onClose }) => {
               {csvError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+                  className="flex items-start gap-2 rounded-xl border border-primary bg-primary p-3 text-sm text-primary"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{csvError}</span>
@@ -987,9 +987,9 @@ export const AjouterA: React.FC<AjouterAProps> = ({ onClose }) => {
                         {csvPreview.duplicateRows.length}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-rose-50 p-3">
-                      <p className="text-xs text-rose-800">Lignes invalides</p>
-                      <p className="mt-1 text-lg font-bold text-rose-900">
+                    <div className="rounded-xl bg-primary p-3">
+                      <p className="text-xs text-primary">Lignes invalides</p>
+                      <p className="mt-1 text-lg font-bold text-primary">
                         {csvPreview.invalidRows.length}
                       </p>
                     </div>
@@ -998,13 +998,13 @@ export const AjouterA: React.FC<AjouterAProps> = ({ onClose }) => {
                   {csvPreview.invalidRows.length > 0 && (
                     <div
                       role="alert"
-                      className="rounded-xl border border-rose-200 bg-rose-50 p-3"
+                      className="rounded-xl border border-primary bg-primary p-3"
                     >
-                      <p className="text-sm font-semibold text-rose-900">
+                      <p className="text-sm font-semibold text-primary">
                         Import bloqué : aucune ligne ne sera créée tant que le
                         fichier contient des erreurs.
                       </p>
-                      <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-rose-800">
+                      <ul className="mt-2 max-h-32 space-y-1 overflow-y-auto text-xs text-primary">
                         {csvPreview.invalidRows.slice(0, 20).map((issue) => (
                           <li key={`${issue.line}-${issue.name}`}>
                             Ligne {issue.line} — {issue.name}: {issue.message}
@@ -1299,7 +1299,7 @@ export const AjouterA: React.FC<AjouterAProps> = ({ onClose }) => {
               {submitError && (
                 <div
                   role="alert"
-                  className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+                  className="flex items-start gap-2 rounded-xl border border-primary bg-primary p-3 text-sm text-primary"
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{submitError}</span>

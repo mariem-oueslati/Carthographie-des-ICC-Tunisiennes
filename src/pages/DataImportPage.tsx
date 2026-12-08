@@ -713,7 +713,7 @@
 //                       key={idx}
 //                       className={`hover:bg-slate-800/80 transition-colors ${
 //                         hasErrors
-//                           ? "bg-rose-950/20"
+//                           ? "bg-primary/20"
 //                           : hasDuplicates
 //                             ? "bg-amber-950/20"
 //                             : ""
@@ -735,7 +735,7 @@
 //                       <td className="py-2.5 px-3">
 //                         <div className="font-bold text-white">
 //                           {item.mappedActeur.nom_officiel || (
-//                             <span className="text-rose-400 italic">
+//                             <span className="text-primary italic">
 //                               Sans nom
 //                             </span>
 //                           )}
@@ -763,7 +763,7 @@
 //                       </td>
 //                       <td className="py-2.5 px-3">
 //                         {hasErrors ? (
-//                           <div className="flex items-center gap-1 text-rose-400 text-[11px] font-semibold">
+//                           <div className="flex items-center gap-1 text-primary text-[11px] font-semibold">
 //                             <XCircle className="w-3.5 h-3.5" />
 //                             {item.errors.join(", ")}
 //                           </div>
@@ -863,7 +863,7 @@
 //               </div>
 //             </div>
 //             <div className="bg-slate-900 p-4 rounded-xl border border-slate-700 text-center">
-//               <div className="text-2xl font-black text-rose-400">
+//               <div className="text-2xl font-black text-primary">
 //                 {importReport.errorRows}
 //               </div>
 //               <div className="text-xs text-slate-400 mt-1">Lignes rejetées</div>

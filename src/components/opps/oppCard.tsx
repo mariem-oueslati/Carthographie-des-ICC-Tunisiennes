@@ -100,7 +100,7 @@ export const OppCard = ({
           <button
             type="button"
             onClick={() => onDelete(opp.id)}
-            className="px-2 py-2 text-slate-500 hover:text-rose-400"
+            className="px-2 py-2 text-slate-500 hover:text-primary"
             title="Supprimer"
             aria-label={`Supprimer ${opp.titre}`}
           >

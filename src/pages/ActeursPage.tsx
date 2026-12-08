@@ -405,7 +405,7 @@ export const ActeursPage: React.FC = () => {
 
       {/* Main Table */}
       {acteurLoadError && (
-        <div className="rounded-xl border border-rose-700 bg-rose-950/50 p-4 text-xs text-rose-200 flex items-center justify-between gap-4">
+        <div className="rounded-xl border border-primary-700 bg-primary/50 p-4 text-xs text-primary flex items-center justify-between gap-4">
           <span>Erreur Supabase : {acteurLoadError}</span>
           <button onClick={() => void refreshData()} className="underline">
             Réessayer
@@ -516,17 +516,17 @@ export const ActeursPage: React.FC = () => {
                         <div className="flex items-center justify-end gap-1.5">
                           <button
                             onClick={() => setSelectedActeurForDetail(acteur)}
-                            className="p-1.5 rounded-lg text-slate-300 hover:text-primary hover:bg-slate-700 transition-colors"
+                            className="p-1.5 rounded-lg text-slate-300 hover:text-primary hover:bg-secondary  transition-colors"
                             title="Consulter le profil"
                           >
-                            <Eye className="w-4 h-4" />
+                            <Eye className="w-4 h-4 hover:text-white" />
                           </button>
                           <button
                             onClick={() => setActeurToDelete(acteur)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
+                            className="p-1.5 rounded-lg text-slate-400 hover:bg-primary transition-colors"
                             title="Supprimer"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-4 h-4 hover:text-white" />
                           </button>
                         </div>
                       </td>
@@ -587,7 +587,7 @@ export const ActeursPage: React.FC = () => {
       {acteurToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center gap-3 text-rose-400">
+            <div className="flex items-center gap-3 text-primary">
               <AlertCircle className="w-6 h-6" />
               <h3 className="text-lg font-bold text-white">
                 Confirmer la suppression
@@ -610,7 +610,7 @@ export const ActeursPage: React.FC = () => {
               </button>
               <button
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold"
+                className="px-4 py-2 bg-primary hover:bg-primary0 text-white rounded-lg text-xs font-bold"
               >
                 Supprimer définitivement
               </button>
